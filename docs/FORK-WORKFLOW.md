@@ -1,0 +1,84 @@
+# Building the iPad fork
+
+The stock PadMint catalog builds the original GalaxyPad. Its [checkout ownership
+check](https://github.com/chrissotraidis/padmint/blob/06aedf6e91ae6f21f4790e0e86690cdd60434071/padmint/manifest.py)
+also rejects a local checkout with the fork's origin. Reproduced from that
+PadMint revision with both the fork origin and original upstream configured:
+
+```sh
+repo="$HOME/workspace/galaxypad"
+/usr/bin/python3 -m padmint plan galaxypad --repo "$repo" \
+  --revision "$(git -C "$repo" rev-parse HEAD)" --target ios
+```
+
+## Local device build
+
+Run the five steps from [the iOS recipe](../padmint.json) directly on an
+Apple silicon Mac with Xcode 26 or later, the iOS SDK, Python 3, Git, CMake,
+Ninja and at least 20 GB free. Start from a clean, reviewed app commit whose
+engine pin is available from the configured remote. The simulator-named
+scripts build for hardware when the SDK is set to `iphoneos`.
+
+```sh
+cd "$HOME/workspace/galaxypad" && (
+  set -eu
+  test -z "$(git status --porcelain)" || { echo "Use a clean checkout"; exit 1; }
+  rev=$(git rev-parse HEAD)
+  out="$HOME/Downloads/GalaxyPad-$rev.ipa"
+  export GALAXYPAD_IOS_SDK=iphoneos GALAXYPAD_BUILD_JOBS=4
+  bash scripts/bootstrap-dependencies.sh
+  bash scripts/build-ios-simulator-core.sh
+  bash scripts/build-ios-engine.sh
+  bash scripts/build-ios-simulator-app.sh
+  bash scripts/package-padmint-ipa.sh "$out"
+)
+```
+
+Packaging refuses an existing output. Keep the unsigned IPA private and use
+the usual sideloading tool to sign and install it. Import a personal USA
+RMGE01 revision 0 WBFS on the iPad. Keep the last working IPA locally.
+
+## Updating both forks
+
+1. In each checkout, verify `git remote -v` shows the fork as `origin` and
+   chrissotraidis as `upstream`. Fetch with `git fetch upstream main`. For
+   shallow clones, fetch missing history before comparing merge bases.
+2. On a fresh app integration branch, review upstream changes including
+   `git diff HEAD upstream/main -- .gitmodules config/dependencies.lock.json ref/galaxypad-engine`.
+   Identify which engine revision the new app expects. Avoid blindly
+   pairing the newest engine with an older app.
+3. In the separate engine checkout, integrate the iPad changes on that
+   engine base. Test the engine and make its commit available in the fork
+   before distributing a dependent app commit.
+4. In the app integration branch, reconcile upstream changes, preserving
+   the engine fork URL in both `.gitmodules` and the lock. Fetch and check
+   out the tested full SHA in a clean `ref/galaxypad-engine`. Stage the
+   gitlink, matching `galaxyPadEngine` revision in the lock and dependency
+   documentation together. Confirm the staged pin before committing:
+
+   ```sh
+   pin=$(python3 scripts/dependency-lock.py --revision galaxyPadEngine) &&
+     test "$pin" = "$(git rev-parse :ref/galaxypad-engine)" &&
+     test "$pin" = "$(git -C ref/galaxypad-engine rev-parse HEAD)"
+   ```
+
+5. Run `bash scripts/bootstrap-dependencies.sh`, then
+   `bash scripts/check-repository.sh`. Record both Git revisions, SDK and
+   compiler versions, IPA hash and device results. Follow [CONTRIBUTING](../CONTRIBUTING.md)
+   for release evidence and checks.
+
+## Disposable iPad smoke test
+
+- Record the device, OS, signing account, sideloading tool and effective
+  bundle ID privately. Use the same identity for each in-place update.
+  Changing the bundle ID creates a separate installation.
+- Create a disposable save and record the slot and star count. Relaunch,
+  then install the candidate over the baseline without uninstalling.
+  Check the same slot and **Game Data & Saves → Game Data & Save Status**.
+- Test touch and controller navigation, audio, pause, background and resume.
+  Compare the same scene with helpers off and on. Verify preferences after
+  relaunch and check that disabling a helper removes its action.
+- Reinstall the known-good build with the same identity and verify the
+  slot again. Stop if signing or installation fails. Reinstalling an IPA
+  cannot restore overwritten save data. This test does not verify backup
+  export or recovery of valuable saves.
