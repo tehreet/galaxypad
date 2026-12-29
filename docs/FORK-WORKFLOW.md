@@ -86,3 +86,16 @@ RMGE01 revision 0 WBFS on the iPad. Keep the last working IPA locally.
   slot again. Stop if signing or installation fails. Reinstalling an IPA
   cannot restore overwritten save data. This test does not verify backup
   export or recovery of valuable saves.
+
+## Star Bit shortcuts
+
+During gameplay, open **⋯ → Quality of Life**. All shortcuts start off.
+
+- **Collect Visible Star Bits** adds a touch button that gathers visible Star Bits once per tap.
+- **Shoot Nearest Enemy** adds a touch button that spends a Star Bit when a target is available.
+- **Left Stick Click (L3)** assigns one of those actions independently of the touch buttons. Right stick click still recenters the pointer.
+- **Reset Star Bit Shortcuts** clears both buttons and the L3 assignment.
+
+The buttons appear beside **⋯** when touch controls are visible. If connecting
+a controller hides them, use **⋯ → Show Touch Controls**. Confirm settings
+survive relaunch and that holding L3 while closing a menu does not fire an action.
