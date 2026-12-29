@@ -34,7 +34,7 @@
     },
     "galaxyPadEngine": {
       "url": "https://github.com/tehreet/galaxypad-engine.git",
-      "revision": "00cd53a1c111f70028da5d6372fbb6a62e82d348",
+      "revision": "81f3c44aa91931eb0a8d6b69b109d21203cf2b24",
       "upstreamUrl": "https://github.com/classicrob/MacioGalaxy.git",
       "upstreamRevision": "4bbf2af23d694a835652f7ac218034cb3cebade4"
     }

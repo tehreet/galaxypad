@@ -142,3 +142,25 @@ move up and down. **A** selects, **Right** enters a submenu, and **B** or
 open after changes, including when using touch. Commands that present a
 separate dialog hand control to that dialog. Menu alone during gameplay
 still sends the game's pause command.
+
+## Optional assists and mission restart
+
+Open **Quality of Life → Gameplay Assists**. Each option starts off.
+
+- **Faster Star Collection** runs regular Power Star celebrations at up to
+  four times normal speed. Grand Stars keep their original timing.
+- **Skip Startup Splash** takes effect on the next launch. Save loading,
+  archive checks and the A+B title prompt remain.
+- **Infinite Lives** prevents deaths from consuming lives. It does not fill
+  the life counter or change the save format.
+- **Unlimited Star Bit Shots** allows firing with an empty counter. Gifts
+  and story payments still require collected Star Bits.
+
+Under **Quality of Life → Hide Idle Pointer**, choose Never (default), 2, 5
+or 10 seconds. Move the pointer to restore it. Touch contact, aiming and
+holding A or B keep it active.
+
+Use **Quality of Life → Restart Mission → Restart Now** to reload the selected
+mission from its start. This discards unsaved mission progress. Press B to
+cancel before choosing Restart Now. The action requires a recognized mission
+after the first Grand Star, during normal gameplay when pausing is allowed.

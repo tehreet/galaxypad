@@ -2,6 +2,7 @@
 #include "../apple/shared/GalaxyPadControllerSlots.h"
 #include "../apple/shared/GalaxyPadControllerInput.h"
 #include "../apple/shared/GalaxyPadMenuInput.h"
+#include "../apple/shared/GalaxyPadPointerTimeout.h"
 #include <cassert>
 #include <cstdio>
 #include <limits>
@@ -16,6 +17,28 @@ int main() {
   assert(slots.Reconcile({}).removed.size()==1 && slots.InstanceAt(0)==0);
 
   using namespace galaxypad;
+  PointerTimeout timeout;
+  InputState cursor;
+  cursor.pointerVisible=true;
+  assert(timeout.visible(cursor,0,2,false));
+  cursor.pointerX+=0.001f;
+  assert(!timeout.visible(cursor,2,2,false)); // subthreshold gyro jitter
+  cursor.pointerX+=0.01f;
+  assert(timeout.visible(cursor,3,2,false));
+  assert(timeout.visible(cursor,6,2,true)); // held aim
+  cursor.buttons=A;
+  assert(timeout.visible(cursor,10,2,false));
+  cursor.buttons=0;
+  cursor.pointerContact=true;
+  InputMixer pointerMixer;
+  pointerMixer.set(InputSource::Touch,cursor);
+  assert(timeout.visible(pointerMixer.consume(),15,2,false));
+  cursor.pointerContact=false;
+  assert(!timeout.visible(cursor,18,2,false));
+  assert(timeout.visible(cursor,20,0,false));
+  assert(timeout.visible(cursor,25,2,false));
+  cursor.pointerVisible=false;
+  assert(!timeout.visible(cursor,26,2,false));
   MenuInput nav;
   using Step=MenuStep;
   auto move=[&](float x,float y,double t) {return nav.read(x,y,false,false,false,t);};

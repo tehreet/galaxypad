@@ -963,7 +963,7 @@ static NSString *const GalaxyPadLeftStickAction = @"galaxypad.qol.leftStick";
         GalaxyPadGameOverlay *overlay=weakSelf;
         if (!overlay) return NO;
         [overlay->_menuButton sendAction:action];
-        return overlay->_settingsPanel.hidden && !overlay->_editingLayout &&
+        return overlay->_controllerMenu && overlay->_settingsPanel.hidden && !overlay->_editingLayout &&
                !overlay.window.rootViewController.presentedViewController;
     };
     panel.dismiss=^{
@@ -981,6 +981,7 @@ static NSString *const GalaxyPadLeftStickAction = @"galaxypad.qol.leftStick";
     [panel reload];
 }
 
+- (void)closeSettingsMenu { if (_controllerMenu.dismiss) _controllerMenu.dismiss(); }
 - (void)resetMenuInput { [_controllerMenu resetInput]; }
 - (BOOL)readMenuX:(float)x y:(float)y confirm:(BOOL)a back:(BOOL)b close:(BOOL)menu {
     if (!_controllerMenu) return NO;

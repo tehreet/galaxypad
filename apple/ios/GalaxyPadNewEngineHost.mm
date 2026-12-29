@@ -12,10 +12,13 @@
 #import <GameController/GameController.h>
 #import <QuartzCore/QuartzCore.h>
 #include "../shared/GalaxyPadInput.h"
+#include "../shared/GalaxyPadPointerTimeout.h"
 #include <cmath>
 #include <stdlib.h>
 
 // GalaxyPadEngine.framework (ref/galaxypad-engine native/app/engine_entry.mm).
+extern "C" void galaxypad_engine_extras(int fast, int logos, int lives, int bits);
+extern "C" int galaxypad_engine_restart_mission(int execute);
 extern "C" void galaxypad_engine_camera_options(int, int, int, int, int, float);
 extern "C" void galaxypad_engine_camera_input(float, float, int);
 extern "C" void galaxypad_engine_movement(int, int);
@@ -59,6 +62,9 @@ static NSString *const GalaxyPadNewEngineRenderScaleKey = @"GalaxyPadNewEngineRe
   GalaxyPadControllers *_controllers;
   GalaxyPadGyroPointer *_gyro;
   galaxypad::InputMixer _mixer;
+  galaxypad::PointerTimeout _pointerTimeout;
+  int _idleSeconds;
+  BOOL _pointHeld, _aiming, _pointerShown;
   UIWindow *_controlsWindow;
   UILabel *_fpsLabel;
   NSTimer *_timer;
@@ -156,7 +162,11 @@ static NSString *const GalaxyPadNewEngineRenderScaleKey = @"GalaxyPadNewEngineRe
       (!host->_blocked || host->_overlay.nativePauseVisible);
   };
   _controllers.orbitChanged = ^(float x, float y, BOOL center) { galaxypad_engine_camera_input(x,y,center); };
-  _controllers.pointChanged = ^(BOOL held) { galaxypad_engine_point_move(held); };
+  _controllers.pointChanged = ^(BOOL held) {
+    GalaxyPadNewEngineHost *host=weakSelf;
+    if (host) host->_pointHeld=held;
+    galaxypad_engine_point_move(held);
+  };
   _controllers.openSettings = ^{ [weakOverlay openSettingsMenu]; };
   _controllers.settingsInput = ^BOOL(float x,float y,BOOL a,BOOL b,BOOL menu) {
     GalaxyPadNewEngineHost *host=weakSelf;
@@ -180,7 +190,11 @@ static NSString *const GalaxyPadNewEngineRenderScaleKey = @"GalaxyPadNewEngineRe
   _gyro = [GalaxyPadGyroPointer new];
   __weak GalaxyPadGyroPointer *weakGyro = _gyro;
   _overlay.gyroRecenterRequested = ^{ [weakGyro recenter]; };
-  _controllers.aimChanged = ^(float x, float y, BOOL recenter) { [weakGyro setStickX:x y:y recenter:recenter]; };
+  _controllers.aimChanged = ^(float x, float y, BOOL recenter) {
+    GalaxyPadNewEngineHost *host=weakSelf;
+    if (host) host->_aiming=recenter || std::fabs(x)>0.15f || std::fabs(y)>0.15f;
+    [weakGyro setStickX:x y:y recenter:recenter];
+  };
   _gyro.inputAllowed = ^BOOL {
     GalaxyPadNewEngineHost *host = weakSelf;
     return host && host->_active && host->_started && !host->_blocked &&
@@ -250,6 +264,7 @@ static NSString *const GalaxyPadNewEngineRenderScaleKey = @"GalaxyPadNewEngineRe
     galaxypad_engine_set_volume(volume);
   }
   [self reconcile];
+  if (_pointerShown && _pointerTimeout.due(CACurrentMediaTime(),_idleSeconds)) [self sendInput];
   [self updateFrameRate];
 }
 
@@ -282,7 +297,8 @@ static NSString *const GalaxyPadNewEngineRenderScaleKey = @"GalaxyPadNewEngineRe
   // The engine steers balls and rays from the stick, so the tilt stick is a stick too.
   const float x = std::fabs(out.tiltX) > std::fabs(out.moveX) ? out.tiltX : out.moveX;
   const float y = std::fabs(out.tiltY) > std::fabs(out.moveY) ? out.tiltY : out.moveY;
-  galaxypad_engine_input(out.buttons, x, y, out.pointerVisible, out.pointerX, out.pointerY);
+  _pointerShown=_pointerTimeout.visible(out,CACurrentMediaTime(),_idleSeconds,_pointHeld || _aiming);
+  galaxypad_engine_input(out.buttons, x, y, _pointerShown, out.pointerX, out.pointerY);
 }
 
 - (void)clearInput {
@@ -487,6 +503,8 @@ void GalaxyPadNewEngineHostInstall(void) {
   setenv("PETARI_SDL_GAMEPADS", "0", 1);
   const NSInteger scale = [NSUserDefaults.standardUserDefaults integerForKey:GalaxyPadNewEngineRenderScaleKey];
   if (scale >= 2 && scale <= 4) setenv("PETARI_RENDER_SCALE", [@(scale).stringValue UTF8String], 1);
+  // The splash runs before the overlay and its settings are available.
+  galaxypad_engine_extras(0, [NSUserDefaults.standardUserDefaults boolForKey:@"galaxypad.play.skipLogos"], 0, 0);
   GalaxyPadDiagnosticsStart();
   // Lives as long as the app (the engine never returns).
   static GalaxyPadNewEngineHost *host = [GalaxyPadNewEngineHost new];

@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // New engine only. Keep defaults in one place for the menu, startup and reset.
 - (NSDictionary<NSString *,NSNumber *> *)playDefaults {
-  return @{@"orbit":@NO, @"speedX":@3, @"speedY":@3, @"invertX":@NO, @"invertY":@NO,
+  return @{@"fastStars":@NO, @"skipLogos":@NO, @"infiniteLives":@NO, @"unlimitedBits":@NO, @"idleSeconds":@0,
+           @"orbit":@NO, @"speedX":@3, @"speedY":@3, @"invertX":@NO, @"invertY":@NO,
            @"cameraZone":@15, @"moveZone":@15, @"apex":@NO, @"holdAim":@NO, @"odyssey":@NO, @"dive":@NO};
 }
 
@@ -11,6 +12,8 @@
   int (^value)(NSString *) = ^int(NSString *key) {
     return [([defaults objectForKey:[@"galaxypad.play." stringByAppendingString:key]] ?: fallback[key]) intValue];
   };
+  _idleSeconds = value(@"idleSeconds");
+  galaxypad_engine_extras(value(@"fastStars"),value(@"skipLogos"),value(@"infiniteLives"),value(@"unlimitedBits"));
   _controllers.orbitEnabled = value(@"orbit");
   _controllers.holdR3ToAim = value(@"holdAim");
   _controllers.apexPaddles = value(@"apex");
@@ -82,5 +85,43 @@
   apex.subtitle = _controllers.motionController.vendorName ?: @"Configure controller shortcuts";
   UIMenu *levels = [UIMenu menuWithTitle:@"Level Select & Progress" image:[UIImage systemImageNamed:@"map"]
       identifier:@"galaxypad.menu.level-select" options:0 children:@[]];
-  return @[camera,movement,apex,levels];
+  NSMutableArray *timeouts=[NSMutableArray array];
+  for (NSNumber *delay in @[@0,@2,@5,@10]) {
+    NSString *label=delay.intValue ? [NSString stringWithFormat:@"%@ seconds",delay] : @"Never";
+    UIAction *choice=[UIAction actionWithTitle:label image:nil identifier:nil handler:^(UIAction * __unused sender) {
+      save(@"idleSeconds",delay);
+    }];
+    choice.state=[delay isEqual:read(@"idleSeconds")] ? UIMenuElementStateOn : UIMenuElementStateOff;
+    [timeouts addObject:choice];
+  }
+  UIMenu *idle=[UIMenu menuWithTitle:@"Hide Idle Pointer" image:[UIImage systemImageNamed:@"cursorarrow"]
+      identifier:nil options:UIMenuOptionsSingleSelection children:timeouts];
+  UIMenu *assists=[UIMenu menuWithTitle:@"Gameplay Assists" image:[UIImage systemImageNamed:@"sparkles"]
+      identifier:nil options:0 children:@[
+        toggle(@"fastStars",@"Faster Star Collection",@"Speed up regular Power Star celebrations"),
+        toggle(@"skipLogos",@"Skip Startup Splash",@"Applies on the next launch"),
+        toggle(@"infiniteLives",@"Infinite Lives",@"Keep your lives when you die"),
+        toggle(@"unlimitedBits",@"Unlimited Star Bit Shots",@"Fire for free. Purchases still use collected Star Bits.")]];
+  UIAction *restart=[UIAction actionWithTitle:@"Restart Now" image:nil identifier:@"galaxypad.restart.now"
+      handler:^(UIAction * __unused sender) {
+        GalaxyPadNewEngineHost *host=weakSelf;
+        if (!host) return;
+        if (galaxypad_engine_restart_mission(1)) {
+          [host->_overlay closeSettingsMenu];
+        } else {
+          UIAlertController *message=[UIAlertController alertControllerWithTitle:@"Restart Unavailable"
+            message:@"Try again during normal mission gameplay." preferredStyle:UIAlertControllerStyleAlert];
+          [message addAction:[UIAlertAction actionWithTitle:@"OK" style:UIAlertActionStyleDefault handler:nil]];
+          [[host presenter] presentViewController:message animated:YES completion:nil];
+        }
+      }];
+  restart.attributes=UIMenuElementAttributesDestructive;
+  restart.subtitle=@"Lose unsaved progress in this mission. Press B to cancel.";
+  if (!galaxypad_engine_restart_mission(0)) {
+    restart.attributes=UIMenuElementAttributesDisabled;
+    restart.subtitle=@"Available during normal gameplay in a galaxy mission.";
+  }
+  UIMenu *retry=[UIMenu menuWithTitle:@"Restart Mission" image:[UIImage systemImageNamed:@"arrow.counterclockwise"]
+      identifier:nil options:0 children:@[restart]];
+  return @[assists,idle,camera,movement,apex,levels,retry];
 }

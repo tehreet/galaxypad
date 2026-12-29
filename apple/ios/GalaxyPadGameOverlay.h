@@ -44,6 +44,7 @@
 // Rebuilds the three-dot menu (after a setting it shows has changed).
 - (void)refreshMenuButton;
 - (void)openSettingsMenu;
+- (void)closeSettingsMenu;
 - (void)resetMenuInput;
 - (BOOL)readMenuX:(float)x y:(float)y confirm:(BOOL)a back:(BOOL)b close:(BOOL)menu;
 @property(nonatomic, copy) UIMenu *(^levelCatalog)(void);

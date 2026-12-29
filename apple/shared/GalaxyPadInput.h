@@ -94,6 +94,7 @@ public:
     const auto& fallback=gyro.pointerVisible ? gyro : c;
     const auto& pointer=t.pointerVisible && (t.pointerContact || !fallback.pointerVisible)?t:fallback;
     out.pointerVisible=pointer.pointerVisible;
+    out.pointerContact=pointer.pointerContact;
     out.pointerX=pointer.pointerX; out.pointerY=pointer.pointerY;
     out.connected=t.connected||c.connected;
     if (tiltMode_!=TiltMode::Normal) {
