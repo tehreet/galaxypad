@@ -211,6 +211,8 @@ static CGFloat GalaxyPadDefaultSizeScaleForControl(UIView *view, NSString *ident
 }
 @end
 
+#include "GalaxyPadSettingsPanel.inc"
+
 @interface GalaxyPadGameOverlay () <UIGestureRecognizerDelegate>
 @end
 
@@ -248,6 +250,7 @@ static CGFloat GalaxyPadDefaultSizeScaleForControl(UIView *view, NSString *ident
     uint32_t _accessibilityButtons;
     NSUInteger _accessibilityEpoch;
     BOOL _editingLayout;
+    GalaxyPadSettingsPanel *_controllerMenu;
     BOOL _menuVisible;
     BOOL _pauseVisible;
 }
@@ -433,10 +436,11 @@ static NSString *const GalaxyPadLeftStickAction = @"galaxypad.qol.leftStick";
     [_menuButton setImage:ellipsis forState:UIControlStateNormal];
     _menuButton.accessibilityLabel = @"Menu";
     _menuButton.accessibilityIdentifier = @"galaxypad.menu";
+    [_menuButton addTarget:self action:@selector(openSettingsMenu) forControlEvents:UIControlEventTouchUpInside];
     _menuButton.showsMenuAsPrimaryAction = YES;
     if (@available(iOS 15.0, *))
         _menuButton.changesSelectionAsPrimaryAction = NO;
-    _menuButton.menu = [self buildMenu];
+    [self refreshMenuButton];
 
     UIButtonConfiguration *configuration =
         [UIButtonConfiguration plainButtonConfiguration];
@@ -939,7 +943,49 @@ static NSString *const GalaxyPadLeftStickAction = @"galaxypad.qol.leftStick";
     // Replacing the menu while it is on screen makes UIKit lay it out again
     // (the gyro status changes as the menu pauses input). Rebuild on close.
     if (_menuVisible) { _menuNeedsRefresh = YES; return; }
-    _menuButton.menu = [self buildMenu];
+    const BOOL panel = _hostedByNewEngine && self.playMenus != nil;
+    _menuButton.showsMenuAsPrimaryAction = !panel;
+    _menuButton.menu = panel ? nil : [self buildMenu];
+}
+
+- (void)openSettingsMenu {
+    if (!_hostedByNewEngine || !self.playMenus || _menuVisible || _pauseVisible || _editingLayout ||
+        !_settingsPanel.hidden || !self.gameplayAvailable) return;
+    [self clearTouchInput];
+    _menuVisible=YES;
+    if (self.nativeUIChanged) self.nativeUIChanged();
+    GalaxyPadSettingsPanel *panel=[[GalaxyPadSettingsPanel alloc] initWithFrame:self.bounds];
+    _controllerMenu=panel;
+    __weak GalaxyPadGameOverlay *weakSelf=self;
+    panel.root=^UIMenu *{ return [weakSelf buildMenu]; };
+    panel.levels=self.levelCatalog;
+    panel.perform=^BOOL(UIAction *action) {
+        GalaxyPadGameOverlay *overlay=weakSelf;
+        if (!overlay) return NO;
+        [overlay->_menuButton sendAction:action];
+        return overlay->_settingsPanel.hidden && !overlay->_editingLayout &&
+               !overlay.window.rootViewController.presentedViewController;
+    };
+    panel.dismiss=^{
+        GalaxyPadGameOverlay *overlay=weakSelf;
+        if (!overlay) return;
+        [overlay->_controllerMenu removeFromSuperview];
+        overlay->_controllerMenu=nil;
+        overlay->_menuVisible=NO;
+        overlay->_menuNeedsRefresh=NO;
+        [overlay refreshMenuButton];
+        [overlay clearTouchInput];
+        if (overlay.nativeUIChanged) overlay.nativeUIChanged();
+    };
+    [self addSubview:panel];
+    [panel reload];
+}
+
+- (void)resetMenuInput { [_controllerMenu resetInput]; }
+- (BOOL)readMenuX:(float)x y:(float)y confirm:(BOOL)a back:(BOOL)b close:(BOOL)menu {
+    if (!_controllerMenu) return NO;
+    [_controllerMenu readX:x y:y a:a b:b menu:menu];
+    return YES;
 }
 
 - (void)setHostedByNewEngine:(BOOL)hosted {
@@ -1359,6 +1405,7 @@ static NSString *const GalaxyPadLeftStickAction = @"galaxypad.qol.leftStick";
     [self bringSubviewToFront:_menuButton];
     if (!_pauseOverlay.hidden)
         [self bringSubviewToFront:_pauseOverlay];
+    if (_controllerMenu) [self bringSubviewToFront:_controllerMenu];
 }
 
 - (CGFloat)experimentalDPadScale {
@@ -1852,7 +1899,7 @@ static NSString *const GalaxyPadLeftStickAction = @"galaxypad.qol.leftStick";
     NSUserDefaults *defaults = NSUserDefaults.standardUserDefaults;
     [defaults setBool:![defaults boolForKey:@"GalaxyPadShowTiltStick"] forKey:@"GalaxyPadShowTiltStick"];
     [self updateControlAppearance];
-    _menuButton.menu = [self buildMenu];
+    [self refreshMenuButton];
 }
 
 - (void)setMainVolume:(NSInteger)value {
@@ -1908,7 +1955,7 @@ static NSString *const GalaxyPadLeftStickAction = @"galaxypad.qol.leftStick";
     [defaults setBool:![defaults boolForKey:@"GalaxyPadShowAuxiliaryButtons"]
                forKey:@"GalaxyPadShowAuxiliaryButtons"];
     [self updateControlAppearance];
-    _menuButton.menu = [self buildMenu];
+    [self refreshMenuButton];
 }
 
 - (void)toggleTouchControls {
@@ -1922,7 +1969,7 @@ static NSString *const GalaxyPadLeftStickAction = @"galaxypad.qol.leftStick";
     [defaults setBool:YES forKey:@"GalaxyPadTouchControlsDisabled"];
     [self applyControllerVisibility];
     [self updateControlAppearance];
-    _menuButton.menu = [self buildMenu];
+    [self refreshMenuButton];
 }
 
 // Recovery for both kinds of hiding, the manual one and auto-hide with a
@@ -2237,7 +2284,7 @@ static NSString *const GalaxyPadLeftStickAction = @"galaxypad.qol.leftStick";
     state.buttons |= _accessibilityButtons;
     if (self.inputChanged) self.inputChanged(state);
 }
-- (void)reset { [self clearTouchInput]; }
+- (void)reset { [self resetMenuInput]; [self clearTouchInput]; }
 - (BOOL)blocksGameplay { return _menuVisible || _pauseVisible || _editingLayout || !_settingsPanel.hidden; }
 - (BOOL)nativeMenuVisible { return _menuVisible; }
 - (UIAlertController *)touchControlGuide {

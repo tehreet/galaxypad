@@ -394,6 +394,29 @@ static NSUInteger CountViews(UIView *root, Class type) {
   Check(liveMenu.menu==shown,"the open menu is not replaced while it is on screen");
   [(GalaxyPadMenuButton *)liveMenu contextMenuInteraction:nil willEndForConfiguration:nil animator:nil];
   Check(liveMenu.menu!=shown,"the menu is rebuilt once it closes");
+  overlay.hostedByNewEngine=YES;
+  overlay.playMenus=^NSArray<UIMenuElement *> *{return @[];};
+  [overlay refreshMenuButton];
+  [overlay openSettingsMenu];
+  UITableView *rows=(UITableView *)Find(overlay,@"galaxypad.settings.rows",YES);
+  Check(rows && overlay.blocksGameplay,"settings panel blocks gameplay");
+  auto panelPress=[&](float y, BOOL a, BOOL b) {
+    [overlay readMenuX:0 y:0 confirm:NO back:NO close:NO];
+    [overlay readMenuX:0 y:y confirm:a back:b close:NO];
+  };
+  // First row is Display, followed by Controls and Audio.
+  panelPress(-1,NO,NO); panelPress(-1,NO,NO); panelPress(0,YES,NO);
+  panelPress(-1,NO,NO);
+  BOOL initialMute=GalaxyPadSettings.sharedSettings.mainAudioMuted;
+  panelPress(0,YES,NO);
+  Check(overlay.nativeMenuVisible && GalaxyPadSettings.sharedSettings.mainAudioMuted!=initialMute,
+        "A toggles mute without dismissing Audio");
+  panelPress(0,YES,NO);
+  Check(GalaxyPadSettings.sharedSettings.mainAudioMuted==initialMute,"focus stays on mute for a second change");
+  panelPress(0,NO,YES); panelPress(0,NO,YES);
+  Check(!overlay.nativeMenuVisible,"B returns then dismisses settings");
+  overlay.playMenus=nil;
+  overlay.hostedByNewEngine=NO;
   [overlay setNeedsLayout]; [overlay layoutIfNeeded];
   if (self.traitCollection.userInterfaceIdiom == UIUserInterfaceIdiomPhone) {
     NSArray<NSString *> *visibleIDs=@[@"move", @"A", @"B", @"Spin", @"C", @"Z",

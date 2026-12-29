@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "../apple/shared/GalaxyPadControllerSlots.h"
 #include "../apple/shared/GalaxyPadControllerInput.h"
+#include "../apple/shared/GalaxyPadMenuInput.h"
 #include <cassert>
 #include <cstdio>
 #include <limits>
@@ -15,6 +16,22 @@ int main() {
   assert(slots.Reconcile({}).removed.size()==1 && slots.InstanceAt(0)==0);
 
   using namespace galaxypad;
+  MenuInput nav;
+  using Step=MenuStep;
+  auto move=[&](float x,float y,double t) {return nav.read(x,y,false,false,false,t);};
+  assert(move(0,1,0)==Step::None);
+  assert(move(0,0,0)==Step::None);
+  assert(move(0,-1,0)==Step::Down && move(0,-1,.2)==Step::None && move(0,-1,.4)==Step::Down);
+  assert(move(0,-.48,.45)==Step::None && move(0,.8,.5)==Step::Up);
+  assert(move(0,0,.6)==Step::None && move(1,0,.7)==Step::Right);
+  assert(move(1,0,2)==Step::None);
+  move(0,0,3);
+  assert(nav.read(0,0,true,false,false,4)==Step::Enter);
+  assert(nav.read(0,0,true,false,false,5)==Step::None);
+  move(0,0,6);
+  assert(nav.read(0,0,false,true,false,7)==Step::Back);
+  move(0,0,8);
+  assert(nav.read(0,0,false,false,true,9)==Step::Close);
   OrbitRouter orbit;
   ControllerSnapshot stick;
   stick.rightX=1;

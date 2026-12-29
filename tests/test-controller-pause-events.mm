@@ -53,6 +53,27 @@ int main() { @autoreleasepool {
   adapter.orbitEnabled=YES;
   adapter.orbitChanged=^(float x,float,BOOL center){cameraX=x; if(center) ++centers;};
   GCExtendedGamepad *gamepad=c.extendedGamepad;
+  __block BOOL opened=NO, captured=NO;
+  adapter.openSettings=^{opened=YES;};
+  [gamepad.leftShoulder setValue:1];
+  Event(c,gamepad.buttonMenu,YES);
+  Check(opened && !(published.buttons & galaxypad::Plus),"LB Menu opens settings without guest Plus");
+  Event(c,gamepad.buttonMenu,NO);
+  [gamepad.leftShoulder setValue:0];
+  modal=true;
+  adapter.settingsInput=^BOOL(float x,float y,BOOL a,BOOL b,BOOL menu) {
+    (void)x; (void)b; (void)menu;
+    captured=y>0.6f && a;
+    return YES;
+  };
+  [gamepad.leftThumbstick.yAxis setValue:0.9];
+  [gamepad.buttonA setValue:1]; [adapter publishWithSeconds:0];
+  Check(captured,"left stick and A reach menu while gameplay is blocked");
+  [gamepad.dpad.yAxis setValue:-1]; [adapter publishWithSeconds:0];
+  Check(!captured,"D-pad takes priority over stick");
+  [gamepad.dpad.yAxis setValue:0]; [gamepad.leftThumbstick.yAxis setValue:0]; [gamepad.buttonA setValue:0];
+  adapter.settingsInput=nil; adapter.openSettings=nil; modal=false;
+  [adapter reset]; [adapter publishWithSeconds:0];
   [gamepad.rightThumbstick.xAxis setValue:0.8];
   [adapter publishWithSeconds:0.02];
   Check(cameraX>0.5 && !published.pointerVisible,"orbit exclusively owns right stick");

@@ -200,6 +200,10 @@ BOOL GalaxyPadTouchPlayerHasController(NSArray<GCController *> *controllers) {
       host->_menuPressed=pressed;
       if (!pressed) host->_guestPlusHeld=NO;
       else if (!wasPressed && host.inputAllowed && host.inputAllowed()) {
+        if (pad.leftShoulder.isPressed && host.openSettings) {
+          host.openSettings();
+          return;
+        }
         host->_guestPlusHeld=YES;
         // Preserve a quick queued tap long enough for the guest input poll.
         // The physical hold may last longer; modal/lifecycle reset cancels it.
@@ -238,6 +242,14 @@ BOOL GalaxyPadTouchPlayerHasController(NSArray<GCController *> *controllers) {
   if (!_owner) return;
   if ([GCController.controllers indexOfObjectIdenticalTo:_owner]==NSNotFound) {
     [self reconcile]; return;
+  }
+  if (self.settingsInput) {
+    GCExtendedGamepad *p = _owner.extendedGamepad;
+    const float dx=p.dpad.xAxis.value, dy=p.dpad.yAxis.value;
+    const bool dpad=dx!=0 || dy!=0;
+    if (self.settingsInput(dpad ? dx : p.leftThumbstick.xAxis.value,
+                           dpad ? dy : p.leftThumbstick.yAxis.value,
+                           p.buttonA.isPressed,p.buttonB.isPressed,p.buttonMenu.isPressed)) return;
   }
   const BOOL gameplayAllowed = self.inputAllowed && self.inputAllowed();
   const BOOL pauseAllowed = self.pauseToggleAllowed && self.pauseToggleAllowed();

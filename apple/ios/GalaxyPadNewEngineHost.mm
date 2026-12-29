@@ -157,6 +157,12 @@ static NSString *const GalaxyPadNewEngineRenderScaleKey = @"GalaxyPadNewEngineRe
   };
   _controllers.orbitChanged = ^(float x, float y, BOOL center) { galaxypad_engine_camera_input(x,y,center); };
   _controllers.pointChanged = ^(BOOL held) { galaxypad_engine_point_move(held); };
+  _controllers.openSettings = ^{ [weakOverlay openSettingsMenu]; };
+  _controllers.settingsInput = ^BOOL(float x,float y,BOOL a,BOOL b,BOOL menu) {
+    GalaxyPadNewEngineHost *host=weakSelf;
+    if (!host || !host->_active || host->_controlsWindow.rootViewController.presentedViewController) return NO;
+    return [weakOverlay readMenuX:x y:y confirm:a back:b close:menu];
+  };
   _controllers.leftStickClicked = ^{ [weakOverlay pressLeftStickShortcut]; };
   _controllers.pauseRequested = ^{ [weakOverlay toggleNativePause]; };
   _controllers.inputChanged = ^(galaxypad::InputState input) {
@@ -167,6 +173,7 @@ static NSString *const GalaxyPadNewEngineRenderScaleKey = @"GalaxyPadNewEngineRe
   };
   _controllers.ownershipChanged = ^{
     [weakSelf clearInput];
+    [weakOverlay resetMenuInput];
     [weakOverlay refreshControllerVisibility];
   };
 
@@ -210,6 +217,7 @@ static NSString *const GalaxyPadNewEngineRenderScaleKey = @"GalaxyPadNewEngineRe
     _started = YES;
     _controlsWindow.hidden = NO;
     __weak GalaxyPadNewEngineHost *weakHost = self;
+    _overlay.levelCatalog = ^UIMenu *{ return [weakHost levelSelectMenu]; };
     _overlay.playMenus = ^NSArray<UIMenuElement *> *{ return [weakHost playMenus]; };
     _overlay.playOptionsChanged = ^(BOOL reset) {
       if (reset) for (NSString *key in [weakHost playDefaults])

@@ -133,3 +133,12 @@ The app does not change the controller's onboard profiles.
   Grand Star, enter a mission from normal gameplay when pausing is allowed.
   Confirming a jump leaves the current level. Collecting stars in locked
   galaxies can change progression in your normal save.
+
+## Settings navigation
+
+Tap **⋯** or hold **LB** and press **Menu**. Use the D-pad or left stick to
+move up and down. **A** selects, **Right** enters a submenu, and **B** or
+**Left** goes back. Press **Menu** or tap **Done** to resume. Settings stay
+open after changes, including when using touch. Commands that present a
+separate dialog hand control to that dialog. Menu alone during gameplay
+still sends the game's pause command.

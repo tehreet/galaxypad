@@ -6,6 +6,8 @@
 @interface GalaxyPadControllers : NSObject
 @property(nonatomic, copy) void (^inputChanged)(galaxypad::InputState state);
 // View/Options toggles app pause; Menu sends original Wii Plus through inputChanged.
+@property(nonatomic, copy) void (^openSettings)(void);
+@property(nonatomic, copy) BOOL (^settingsInput)(float x, float y, BOOL a, BOOL b, BOOL menu);
 @property(nonatomic, copy) void (^leftStickClicked)(void);
 @property(nonatomic, copy) void (^pauseRequested)(void);
 @property(nonatomic, copy) void (^ownershipChanged)(void);

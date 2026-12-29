@@ -43,6 +43,10 @@
 @property(nonatomic) BOOL hostedByNewEngine;
 // Rebuilds the three-dot menu (after a setting it shows has changed).
 - (void)refreshMenuButton;
+- (void)openSettingsMenu;
+- (void)resetMenuInput;
+- (BOOL)readMenuX:(float)x y:(float)y confirm:(BOOL)a back:(BOOL)b close:(BOOL)menu;
+@property(nonatomic, copy) UIMenu *(^levelCatalog)(void);
 // The two indices match the New engine bridge (0 collects, 1 fires).
 @property(nonatomic, copy) void (^gameplayOptions)(BOOL collect, BOOL instant, BOOL skip, BOOL lives);
 @property(nonatomic, copy) void (^starBitEnabled)(int action, BOOL enabled);

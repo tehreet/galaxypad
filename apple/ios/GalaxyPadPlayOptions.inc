@@ -65,24 +65,22 @@
     identifier:nil options:0 children:@[
       toggle(@"odyssey",@"Odyssey Movement",@"Use alternate movement physics and jumps"),dive,
       select(@"moveZone",@"Left Stick Dead Zone",YES)]];
-  UIDeferredMenuElement *device = [UIDeferredMenuElement elementWithUncachedProvider:^(void (^completion)(NSArray<UIMenuElement *> *)) {
-    GalaxyPadNewEngineHost *host = weakSelf;
-    if (!host) { completion(@[]); return; }
-    NSUInteger count = [host->_controllers paddleCount];
-    if (!count) { completion(@[]); return; }
-    completion(@[toggle(@"apex",@"Use Separate Paddles",@"1 Aim · 2 Spin · 3 Jump · 4 Crouch")]);
-  }];
   UIAction *mapping = [UIAction actionWithTitle:@"Controller Button Mapping…"
       image:[UIImage systemImageNamed:@"gamecontroller"] identifier:nil handler:^(UIAction * __unused sender) {
     GalaxyPadNewEngineHost *host = weakSelf;
     if (host) [host gameOverlayRequestsControllerMapping:host->_overlay];
   }];
   mapping.subtitle = @"Mirrored paddles share the button’s action";
-  UIMenu *apex = [UIMenu menuWithTitle:@"Flydigi Apex 5" image:[UIImage systemImageNamed:@"gamecontroller"]
-      identifier:nil options:0 children:@[
+  NSMutableArray *controls = [@[
         toggle(@"orbit",@"Orbit Camera",@"Use the right stick to rotate the camera"),
         toggle(@"holdAim",@"Hold R3 to Aim",@"With orbit on, hold R3 or a paddle mapped to R3. Release to orbit."),
-        [_overlay leftStickMenu], mapping, device]];
+        [_overlay leftStickMenu], mapping] mutableCopy];
+  if ([_controllers paddleCount])
+    [controls addObject:toggle(@"apex",@"Use Separate Paddles",@"1 Aim · 2 Spin · 3 Jump · 4 Crouch")];
+  UIMenu *apex = [UIMenu menuWithTitle:@"Flydigi Apex 5" image:[UIImage systemImageNamed:@"gamecontroller"]
+      identifier:nil options:0 children:controls];
   apex.subtitle = _controllers.motionController.vendorName ?: @"Configure controller shortcuts";
-  return @[camera,movement,apex,[self levelSelectMenu]];
+  UIMenu *levels = [UIMenu menuWithTitle:@"Level Select & Progress" image:[UIImage systemImageNamed:@"map"]
+      identifier:@"galaxypad.menu.level-select" options:0 children:@[]];
+  return @[camera,movement,apex,levels];
 }
