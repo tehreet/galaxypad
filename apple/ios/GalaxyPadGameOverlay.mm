@@ -215,6 +215,7 @@ static CGFloat GalaxyPadDefaultSizeScaleForControl(UIView *view, NSString *ident
 @end
 
 @implementation GalaxyPadGameOverlay {
+    NSArray<UIButton *> *_starBitButtons;
     UIButton *_menuButton;          // the three-dot menu
     BOOL _menuNeedsRefresh;         // a setting changed while the menu was open
     UIView *_pauseOverlay;
@@ -256,6 +257,7 @@ static CGFloat GalaxyPadDefaultSizeScaleForControl(UIView *view, NSString *ident
         self.userInteractionEnabled = YES;
         self.multipleTouchEnabled = YES;
         _gameplayAvailable = YES;
+        [self buildStarBitButtons];
         [self buildMenuButton];
         [self buildPauseMenu];
         [self buildTouchControls];
@@ -271,6 +273,75 @@ static CGFloat GalaxyPadDefaultSizeScaleForControl(UIView *view, NSString *ident
 }
 
 #pragma mark - Three-dot menu
+
+// Use the same identifiers for persistence and accessibility.
+- (void)buildStarBitButtons {
+    NSMutableArray *buttons = [NSMutableArray array];
+    NSArray *titles = @[@"Collect Visible Star Bits", @"Shoot Nearest Enemy"];
+    NSArray *icons = @[@"sparkles", @"scope"];
+    NSArray *keys = @[@"galaxypad.qol.collect", @"galaxypad.qol.shoot"];
+    for (int i = 0; i < 2; ++i) {
+        UIButton *button = [UIButton buttonWithType:UIButtonTypeSystem];
+        button.accessibilityLabel = titles[i];
+        button.accessibilityIdentifier = keys[i];
+        button.tag = i;
+        button.hidden = YES;
+        button.backgroundColor = [UIColor colorWithWhite:0 alpha:0.65];
+        button.tintColor = UIColor.whiteColor;
+        button.layer.cornerRadius = 22;
+        [button setImage:[UIImage systemImageNamed:icons[i]] forState:UIControlStateNormal];
+        [button addTarget:self action:@selector(pressStarBit:) forControlEvents:UIControlEventTouchUpInside];
+        [self addSubview:button];
+        [buttons addObject:button];
+    }
+    _starBitButtons = [buttons copy];
+}
+
+- (void)pressStarBit:(UIButton *)button {
+    if (!_hostedByNewEngine || !_gameplayAvailable || self.blocksGameplay || _touchControlsHidden ||
+        button.hidden || !self.starBitPressed ||
+        ![NSUserDefaults.standardUserDefaults boolForKey:button.accessibilityIdentifier]) return;
+    self.starBitPressed((int)button.tag);
+}
+
+- (void)applyStarBitSettings {
+    if (_hostedByNewEngine && self.starBitEnabled) {
+        for (UIButton *button in _starBitButtons)
+            self.starBitEnabled((int)button.tag, [NSUserDefaults.standardUserDefaults boolForKey:button.accessibilityIdentifier]);
+    }
+    [self setNeedsLayout];
+    [self refreshMenuButton];
+}
+
+- (UIMenu *)qualityOfLifeMenu {
+    __weak GalaxyPadGameOverlay *weakSelf = self;
+    NSUserDefaults *defaults = NSUserDefaults.standardUserDefaults;
+    NSMutableArray *items = [NSMutableArray array];
+    for (UIButton *button in _starBitButtons) {
+        NSString *key = button.accessibilityIdentifier;
+        UIAction *toggle = [UIAction actionWithTitle:button.accessibilityLabel image:button.currentImage
+            identifier:key handler:^(__kindof UIAction *action) {
+                (void)action;
+                [defaults setBool:![defaults boolForKey:key] forKey:key];
+                [weakSelf applyStarBitSettings];
+            }];
+        toggle.subtitle = @"Add a button beside the ⋯ menu";
+        toggle.state = [defaults boolForKey:key] ? UIMenuElementStateOn : UIMenuElementStateOff;
+        [items addObject:toggle];
+    }
+    [items addObject:[UIAction actionWithTitle:@"Reset Star Bit Shortcuts"
+        image:[UIImage systemImageNamed:@"arrow.counterclockwise"] identifier:nil
+        handler:^(__kindof UIAction *action) {
+            (void)action;
+            GalaxyPadGameOverlay *overlay = weakSelf;
+            if (!overlay) return;
+            for (UIButton *button in overlay->_starBitButtons)
+                [defaults removeObjectForKey:button.accessibilityIdentifier];
+            [overlay applyStarBitSettings];
+        }]];
+    return [UIMenu menuWithTitle:@"Quality of Life" image:[UIImage systemImageNamed:@"sparkles"]
+        identifier:@"galaxypad.menu.qol" options:0 children:items];
+}
 
 - (void)buildMenuButton {
     GalaxyPadMenuButton *menuButton = [GalaxyPadMenuButton buttonWithType:UIButtonTypeCustom];
@@ -667,6 +738,8 @@ static CGFloat GalaxyPadDefaultSizeScaleForControl(UIView *view, NSString *ident
         helpMenu,
         stopAction,
     ] mutableCopy];
+    if (_hostedByNewEngine && self.starBitPressed)
+        [menuItems insertObject:[self qualityOfLifeMenu] atIndex:1];
     if (_touchControlsHidden) {
         [menuItems insertObject:[UIAction actionWithTitle:@"Show Touch Controls"
             image:[UIImage systemImageNamed:@"hand.tap"] identifier:@"galaxypad.menu.show-touch"
@@ -1183,6 +1256,16 @@ static CGFloat GalaxyPadDefaultSizeScaleForControl(UIView *view, NSString *ident
     _menuButton.frame = CGRectMake(CGRectGetMaxX(safe) - settingsSide - menuInset,
                                    CGRectGetMinY(safe) + menuInset,
                                    settingsSide, settingsSide);
+
+    CGFloat nextX = CGRectGetMinX(_menuButton.frame);
+    for (UIButton *button in _starBitButtons) {
+        button.hidden = !_hostedByNewEngine || !_gameplayAvailable || _editingLayout || _touchControlsHidden ||
+            !self.starBitPressed || ![NSUserDefaults.standardUserDefaults boolForKey:button.accessibilityIdentifier];
+        if (button.hidden) continue;
+        nextX -= settingsSide + 8;
+        button.frame = CGRectMake(nextX, CGRectGetMinY(_menuButton.frame), settingsSide, settingsSide);
+        button.alpha = [GalaxyPadSettings sharedSettings].controlOpacity;
+    }
 
     _pauseOverlay.frame = self.bounds;
     CGFloat pauseWidth = MIN(560.0, CGRectGetWidth(safe) - 80.0);

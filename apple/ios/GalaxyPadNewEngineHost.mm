@@ -19,6 +19,8 @@
 extern "C" void galaxypad_engine_input(uint32_t buttons, float stickX, float stickY, int pointerVisible,
                                        float pointerX, float pointerY);
 extern "C" int galaxypad_engine_image(float *x, float *y, float *width, float *height);
+extern "C" void galaxypad_engine_star_bit_enabled(int action, int enabled);
+extern "C" void galaxypad_engine_star_bit_press(int action);
 extern "C" int galaxypad_engine_started(void);
 extern "C" void galaxypad_engine_switch_to_original(void);
 extern "C" void galaxypad_engine_quit(void);
@@ -197,6 +199,13 @@ static NSString *const GalaxyPadNewEngineRenderScaleKey = @"GalaxyPadNewEngineRe
   if (!_started && galaxypad_engine_started()) {
     _started = YES;
     _controlsWindow.hidden = NO;
+    _overlay.starBitEnabled = ^(int action, BOOL enabled) {
+      galaxypad_engine_star_bit_enabled(action, enabled);
+    };
+    _overlay.starBitPressed = ^(int action) {
+      galaxypad_engine_star_bit_press(action);
+    };
+    [_overlay applyStarBitSettings];
     _overlay.gameplayAvailable = YES;
     _overlay.stopRequested = ^{
       GalaxyPadLog(@"new engine: Stop Game");
