@@ -13,7 +13,11 @@ repo="$HOME/workspace/galaxypad"
 
 ## Local device build
 
-Run the five steps from [the iOS recipe](../padmint.json) directly on an
+From the app checkout, run `bash scripts/build-fork-ipa.sh` for a private unsigned
+IPA in `~/Downloads/GalaxyPad-QoL-<short SHA>.ipa`. To choose another location,
+pass an unused absolute path ending in `.ipa`.
+
+Alternatively, run the five steps from [the iOS recipe](../padmint.json) directly on an
 Apple silicon Mac with Xcode 26 or later, the iOS SDK, Python 3, Git, CMake,
 Ninja and at least 20 GB free. Start from a clean, reviewed app commit whose
 engine pin is available from the configured remote. The simulator-named

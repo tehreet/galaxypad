@@ -18,7 +18,7 @@ intact; [credits](../CREDITS.md) identify the original projects and contributors
 | `ref/ModernGekko` | [chrissotraidis/ModernGekko](https://github.com/chrissotraidis/ModernGekko) | [ExpansionPak/ModernGekko](https://github.com/ExpansionPak/ModernGekko) |
 | `ref/ModernGekko/vendor/dolphin` | [chrissotraidis/RecompCore](https://github.com/chrissotraidis/RecompCore) | [ExpansionPak/RecompCore](https://github.com/ExpansionPak/RecompCore) |
 | `ref/ModernGekko/vendor/dolphin/DolRecomp` | [chrissotraidis/DolRecomp](https://github.com/chrissotraidis/DolRecomp) | [ExpansionPak/DolRecomp](https://github.com/ExpansionPak/DolRecomp) |
-| `ref/galaxypad-engine` | [chrissotraidis/galaxypad-engine](https://github.com/chrissotraidis/galaxypad-engine) | [classicrob/MacioGalaxy](https://github.com/classicrob/MacioGalaxy) |
+| `ref/galaxypad-engine` | [tehreet/galaxypad-engine](https://github.com/tehreet/galaxypad-engine) via [chrissotraidis](https://github.com/chrissotraidis/galaxypad-engine) | [classicrob/MacioGalaxy](https://github.com/classicrob/MacioGalaxy) |
 
 The app pins ModernGekko, ModernGekko pins RecompCore, and RecompCore pins DolRecomp
 and its other third-party dependencies. Git submodule references select exact
