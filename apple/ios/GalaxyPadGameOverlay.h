@@ -44,6 +44,7 @@
 // Rebuilds the three-dot menu (after a setting it shows has changed).
 - (void)refreshMenuButton;
 // The two indices match the New engine bridge (0 collects, 1 fires).
+@property(nonatomic, copy) void (^gameplayOptions)(BOOL collect, BOOL instant);
 @property(nonatomic, copy) void (^starBitEnabled)(int action, BOOL enabled);
 @property(nonatomic, copy) void (^starBitPressed)(int action);
 - (void)applyStarBitSettings;

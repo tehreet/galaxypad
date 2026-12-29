@@ -87,14 +87,18 @@ RMGE01 revision 0 WBFS on the iPad. Keep the last working IPA locally.
   cannot restore overwritten save data. This test does not verify backup
   export or recovery of valuable saves.
 
-## Star Bit shortcuts
+## Quality of Life
 
-During gameplay, open **⋯ → Quality of Life**. All shortcuts start off.
+During gameplay, open **⋯ → Quality of Life**. All options start off.
+
+- **Auto-Collect Star Bits** picks up visible, eligible Star Bits while normal pointer collection is allowed. No button assignment is required.
+- **Instant Dialogue** reveals new dialogue pages immediately while keeping scripted waits and manual advancement.
+- Open **Touch Shortcuts** for the two on-screen buttons below.
 
 - **Collect Visible Star Bits** adds a touch button that gathers visible Star Bits once per tap.
 - **Shoot Nearest Enemy** adds a touch button that spends a Star Bit when a target is available.
 - **Left Stick Click (L3)** assigns one of those actions independently of the touch buttons. Right stick click still recenters the pointer.
-- **Reset Star Bit Shortcuts** clears both buttons and the L3 assignment.
+- **Reset Quality of Life Settings** clears all options, both buttons and the L3 assignment.
 
 The buttons appear beside **⋯** when touch controls are visible. If connecting
 a controller hides them, use **⋯ → Show Touch Controls**. Confirm settings

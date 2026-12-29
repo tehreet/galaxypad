@@ -274,6 +274,8 @@ static CGFloat GalaxyPadDefaultSizeScaleForControl(UIView *view, NSString *ident
 
 #pragma mark - Three-dot menu
 
+static NSString *const GalaxyPadAutoCollect = @"galaxypad.qol.autoCollect";
+static NSString *const GalaxyPadInstantDialogue = @"galaxypad.qol.instantDialogue";
 static NSString *const GalaxyPadLeftStickAction = @"galaxypad.qol.leftStick";
 
 - (void)pressLeftStickShortcut {
@@ -317,6 +319,8 @@ static NSString *const GalaxyPadLeftStickAction = @"galaxypad.qol.leftStick";
 - (void)applyStarBitSettings {
     if (_hostedByNewEngine && self.starBitEnabled) {
         NSUserDefaults *defaults = NSUserDefaults.standardUserDefaults;
+        if (self.gameplayOptions)
+            self.gameplayOptions([defaults boolForKey:GalaxyPadAutoCollect], [defaults boolForKey:GalaxyPadInstantDialogue]);
         NSInteger selection = [defaults integerForKey:GalaxyPadLeftStickAction];
         for (UIButton *button in _starBitButtons)
             self.starBitEnabled((int)button.tag, selection == button.tag + 1 ||
@@ -330,6 +334,20 @@ static NSString *const GalaxyPadLeftStickAction = @"galaxypad.qol.leftStick";
     __weak GalaxyPadGameOverlay *weakSelf = self;
     NSUserDefaults *defaults = NSUserDefaults.standardUserDefaults;
     NSMutableArray *items = [NSMutableArray array];
+    for (NSString *key in @[GalaxyPadAutoCollect, GalaxyPadInstantDialogue]) {
+        BOOL collect = [key isEqualToString:GalaxyPadAutoCollect];
+        UIAction *option = [UIAction actionWithTitle:collect ? @"Auto-Collect Star Bits" : @"Instant Dialogue"
+            image:[UIImage systemImageNamed:collect ? @"sparkles" : @"text.bubble"] identifier:key
+            handler:^(__kindof UIAction *action) {
+                (void)action;
+                [defaults setBool:![defaults boolForKey:key] forKey:key];
+                [weakSelf applyStarBitSettings];
+            }];
+        option.subtitle = collect ? @"Pick up visible Star Bits automatically" : @"Reveal each page without advancing it";
+        option.state = [defaults boolForKey:key] ? UIMenuElementStateOn : UIMenuElementStateOff;
+        [items addObject:option];
+    }
+    NSMutableArray *touch = [NSMutableArray array];
     for (UIButton *button in _starBitButtons) {
         NSString *key = button.accessibilityIdentifier;
         UIAction *toggle = [UIAction actionWithTitle:button.accessibilityLabel image:button.currentImage
@@ -340,7 +358,7 @@ static NSString *const GalaxyPadLeftStickAction = @"galaxypad.qol.leftStick";
             }];
         toggle.subtitle = @"Add a button beside the ⋯ menu";
         toggle.state = [defaults boolForKey:key] ? UIMenuElementStateOn : UIMenuElementStateOff;
-        [items addObject:toggle];
+        [touch addObject:toggle];
     }
     NSMutableArray *choices = [NSMutableArray array];
     NSInteger selection = [defaults integerForKey:GalaxyPadLeftStickAction];
@@ -357,12 +375,16 @@ static NSString *const GalaxyPadLeftStickAction = @"galaxypad.qol.leftStick";
     }
     [items addObject:[UIMenu menuWithTitle:@"Left Stick Click (L3)" image:[UIImage systemImageNamed:@"gamecontroller"]
         identifier:@"galaxypad.menu.qol.leftStick" options:UIMenuOptionsSingleSelection children:choices]];
-    [items addObject:[UIAction actionWithTitle:@"Reset Star Bit Shortcuts"
+    [items addObject:[UIMenu menuWithTitle:@"Touch Shortcuts" image:[UIImage systemImageNamed:@"hand.tap"]
+        identifier:@"galaxypad.menu.qol.touch" options:0 children:touch]];
+    [items addObject:[UIAction actionWithTitle:@"Reset Quality of Life Settings"
         image:[UIImage systemImageNamed:@"arrow.counterclockwise"] identifier:nil
         handler:^(__kindof UIAction *action) {
             (void)action;
             GalaxyPadGameOverlay *overlay = weakSelf;
             if (!overlay) return;
+            [defaults removeObjectForKey:GalaxyPadAutoCollect];
+            [defaults removeObjectForKey:GalaxyPadInstantDialogue];
             [defaults removeObjectForKey:GalaxyPadLeftStickAction];
             for (UIButton *button in overlay->_starBitButtons)
                 [defaults removeObjectForKey:button.accessibilityIdentifier];
