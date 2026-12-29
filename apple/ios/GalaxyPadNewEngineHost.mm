@@ -16,6 +16,12 @@
 #include <stdlib.h>
 
 // GalaxyPadEngine.framework (ref/galaxypad-engine native/app/engine_entry.mm).
+extern "C" void galaxypad_engine_camera_options(int, int, int, int, int, float);
+extern "C" void galaxypad_engine_camera_input(float, float, int);
+extern "C" void galaxypad_engine_movement(int, int);
+extern "C" void galaxypad_engine_point_move(int);
+extern "C" NSArray<NSDictionary *> *galaxypad_engine_levels(void);
+extern "C" int galaxypad_engine_level_go(int, int);
 extern "C" void galaxypad_engine_input(uint32_t buttons, float stickX, float stickY, int pointerVisible,
                                        float pointerX, float pointerY);
 extern "C" int galaxypad_engine_image(float *x, float *y, float *width, float *height);
@@ -149,6 +155,8 @@ static NSString *const GalaxyPadNewEngineRenderScaleKey = @"GalaxyPadNewEngineRe
       !host->_controlsWindow.rootViewController.presentedViewController &&
       (!host->_blocked || host->_overlay.nativePauseVisible);
   };
+  _controllers.orbitChanged = ^(float x, float y, BOOL center) { galaxypad_engine_camera_input(x,y,center); };
+  _controllers.pointChanged = ^(BOOL held) { galaxypad_engine_point_move(held); };
   _controllers.leftStickClicked = ^{ [weakOverlay pressLeftStickShortcut]; };
   _controllers.pauseRequested = ^{ [weakOverlay toggleNativePause]; };
   _controllers.inputChanged = ^(galaxypad::InputState input) {
@@ -201,6 +209,13 @@ static NSString *const GalaxyPadNewEngineRenderScaleKey = @"GalaxyPadNewEngineRe
   if (!_started && galaxypad_engine_started()) {
     _started = YES;
     _controlsWindow.hidden = NO;
+    __weak GalaxyPadNewEngineHost *weakHost = self;
+    _overlay.playMenus = ^NSArray<UIMenuElement *> *{ return [weakHost playMenus]; };
+    _overlay.playOptionsChanged = ^(BOOL reset) {
+      if (reset) for (NSString *key in [weakHost playDefaults])
+        [NSUserDefaults.standardUserDefaults removeObjectForKey:[@"galaxypad.play." stringByAppendingString:key]];
+      else [weakHost applyPlayOptions];
+    };
     _overlay.gameplayOptions = ^(BOOL collect, BOOL instant, BOOL skip, BOOL lives) {
       galaxypad_engine_gameplay_options(collect, instant, skip, lives);
     };
@@ -454,6 +469,8 @@ static NSString *const GalaxyPadNewEngineRenderScaleKey = @"GalaxyPadNewEngineRe
     return [weakSelf diagnosticContext] ?: @"engine=new";
   }];
 }
+#include "GalaxyPadLevelMenu.inc"
+#include "GalaxyPadPlayOptions.inc"
 @end
 
 void GalaxyPadNewEngineHostInstall(void) {

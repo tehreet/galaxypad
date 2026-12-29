@@ -47,6 +47,8 @@
 @property(nonatomic, copy) void (^gameplayOptions)(BOOL collect, BOOL instant, BOOL skip, BOOL lives);
 @property(nonatomic, copy) void (^starBitEnabled)(int action, BOOL enabled);
 @property(nonatomic, copy) void (^starBitPressed)(int action);
+@property(nonatomic, copy) NSArray<UIMenuElement *> *(^playMenus)(void);
+@property(nonatomic, copy) void (^playOptionsChanged)(BOOL reset);
 - (void)applyStarBitSettings;
 - (void)pressLeftStickShortcut;
 - (void)setTouchControlsHidden:(BOOL)hidden animated:(BOOL)animated;

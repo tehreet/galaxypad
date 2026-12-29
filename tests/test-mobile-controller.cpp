@@ -15,6 +15,27 @@ int main() {
   assert(slots.Reconcile({}).removed.size()==1 && slots.InstanceAt(0)==0);
 
   using namespace galaxypad;
+  OrbitRouter orbit;
+  ControllerSnapshot stick;
+  stick.rightX=1;
+  assert(orbit.route(stick,true,false,false) && stick.rightX==0);
+  stick.recenter=true;
+  assert(!orbit.route(stick,true,false,false) && stick.recenter);
+  assert(!orbit.route(stick,true,false,false) && !stick.recenter);
+  assert(!orbit.route(stick,true,false,false));
+  stick.recenter=true;
+  assert(orbit.route(stick,true,false,false) && !stick.recenter);
+  assert(!orbit.route(stick,true,true,false));
+  assert(!orbit.route(stick,true,false,true));
+  stick.leftShoulder=true; stick.rightY=0.75f;
+  assert(!orbit.route(stick,true,false,false) && stick.rightY==0.75f);
+  ControllerInput movement;
+  movement.setMoveDeadZone(0.25f);
+  movement.update({},0);
+  stick={}; stick.moveX=0.2f;
+  assert(movement.update(stick,0).moveX==0);
+  stick.moveX=1;
+  assert(movement.update(stick,0).moveX==1);
   ControllerMapping permutation;
   unsigned permutations=0;
   do {

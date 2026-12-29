@@ -17,6 +17,8 @@ BOOL GalaxyPadTouchPlayerHasController(NSArray<GCController *> *controllers) {
 
 @implementation GalaxyPadControllers {
   GalaxyPadControllerSlots _slots;
+  galaxypad::OrbitRouter _orbit;
+  BOOL _waitingForRelease;
   galaxypad::ControllerInput _input;
   GCController *_owner;
   __weak GCController *_disconnectedOwner;
@@ -88,7 +90,17 @@ BOOL GalaxyPadTouchPlayerHasController(NSArray<GCController *> *controllers) {
   [NSNotificationCenter.defaultCenter removeObserver:self];
 }
 - (GCController *)motionController { return _owner; }
+- (void)setMoveDeadZone:(float)value { _input.setMoveDeadZone(value); }
+- (NSUInteger)paddleCount {
+  NSDictionary *buttons=_owner.physicalInputProfile.buttons;
+  return (buttons[GCInputXboxPaddleOne]!=nil)+(buttons[GCInputXboxPaddleTwo]!=nil)+
+         (buttons[GCInputXboxPaddleThree]!=nil)+(buttons[GCInputXboxPaddleFour]!=nil);
+}
 - (void)reset {
+  _orbit={};
+  _waitingForRelease=YES;
+  if (self.orbitChanged) self.orbitChanged(0,0,NO);
+  if (self.pointChanged) self.pointChanged(NO);
   if (self.aimChanged) self.aimChanged(0,0,NO);
   _input.reset();
   _guestPlusHeld = NO;
@@ -279,7 +291,29 @@ BOOL GalaxyPadTouchPlayerHasController(NSArray<GCController *> *controllers) {
   snapshot.left=pad.dpad.left.isPressed; snapshot.right=pad.dpad.right.isPressed;
   snapshot.moveX=pad.leftThumbstick.xAxis.value; snapshot.moveY=pad.leftThumbstick.yAxis.value;
   snapshot.rightX=pad.rightThumbstick.xAxis.value; snapshot.rightY=pad.rightThumbstick.yAxis.value;
+  NSDictionary<NSString *,GCControllerButtonInput *> *buttons =
+      self.apexPaddles ? _owner.physicalInputProfile.buttons : nil;
+  const BOOL paddle=buttons[GCInputXboxPaddleOne].isPressed;
+  const BOOL spin=buttons[GCInputXboxPaddleTwo].isPressed;
+  const BOOL jump=buttons[GCInputXboxPaddleThree].isPressed;
+  const BOOL crouch=buttons[GCInputXboxPaddleFour].isPressed;
+  const BOOL point=self.pointWithLeftStick && pad.leftThumbstickButton.isPressed;
+  const float rx=snapshot.rightX, ry=snapshot.rightY;
+  const BOOL r3Edge=snapshot.recenter && !_orbit.pressed;
+  if (_waitingForRelease && !snapshot.recenter && !point && !paddle && !spin && !jump && !crouch)
+    _waitingForRelease=NO;
+  const bool camera=!_waitingForRelease && _orbit.route(snapshot,self.orbitEnabled,paddle,point);
   auto state=_input.update(snapshot,seconds);
+  const BOOL ready=state.connected && !_waitingForRelease;
+  if (ready) {
+    if (spin) state.buttons|=galaxypad::Spin;
+    if (jump) state.buttons|=galaxypad::A;
+    if (crouch) state.buttons|=galaxypad::Z;
+  }
+  if (camera) state.pointerVisible=false;
+  if (self.orbitChanged) self.orbitChanged(ready && camera ? rx : 0,ready && camera ? ry : 0,
+                                           ready && camera && r3Edge);
+  if (self.pointChanged) self.pointChanged(ready && point && state.pointerVisible);
   if (self.aimChanged) self.aimChanged(state.connected && !snapshot.leftShoulder ? snapshot.rightX : 0,
     state.connected && !snapshot.leftShoulder ? snapshot.rightY : 0,state.connected && snapshot.recenter);
   if (!_reportedReadiness || _lastReady != state.connected) {

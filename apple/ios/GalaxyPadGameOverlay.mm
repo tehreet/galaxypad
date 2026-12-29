@@ -321,6 +321,7 @@ static NSString *const GalaxyPadLeftStickAction = @"galaxypad.qol.leftStick";
 - (void)applyStarBitSettings {
     if (_hostedByNewEngine && self.starBitEnabled) {
         NSUserDefaults *defaults = NSUserDefaults.standardUserDefaults;
+        if (self.playOptionsChanged) self.playOptionsChanged(NO);
         if (self.gameplayOptions)
             self.gameplayOptions([defaults boolForKey:GalaxyPadAutoCollect], [defaults boolForKey:GalaxyPadInstantDialogue],
                                  [defaults boolForKey:GalaxyPadSkipCutscenes], [defaults boolForKey:GalaxyPadPersistentLives]);
@@ -353,6 +354,7 @@ static NSString *const GalaxyPadLeftStickAction = @"galaxypad.qol.leftStick";
     addOption(GalaxyPadInstantDialogue, @"Instant Dialogue", @"text.bubble", @"Reveal each page without advancing it");
     addOption(GalaxyPadSkipCutscenes, @"Skip Cutscenes", @"forward.fill", @"Hold A for 1.5 seconds to skip or fast-forward");
     addOption(GalaxyPadPersistentLives, @"Persistent Lives", @"heart.fill", @"Restore lives from the last save when loading a file");
+    if (self.playMenus) [items addObjectsFromArray:self.playMenus() ?: @[]];
     NSMutableArray *touch = [NSMutableArray array];
     for (UIButton *button in _starBitButtons) {
         NSString *key = button.accessibilityIdentifier;
@@ -368,8 +370,8 @@ static NSString *const GalaxyPadLeftStickAction = @"galaxypad.qol.leftStick";
     }
     NSMutableArray *choices = [NSMutableArray array];
     NSInteger selection = [defaults integerForKey:GalaxyPadLeftStickAction];
-    for (NSInteger i = 0; i <= (NSInteger)_starBitButtons.count; ++i) {
-        NSString *title = i == 0 ? @"Off" : _starBitButtons[i - 1].accessibilityLabel;
+    for (NSInteger i = 0; i <= (NSInteger)_starBitButtons.count + 1; ++i) {
+        NSString *title = i == 0 ? @"Off" : i == 3 ? @"Hold to Move Toward Pointer" : _starBitButtons[i - 1].accessibilityLabel;
         UIAction *choice = [UIAction actionWithTitle:title image:nil identifier:nil
             handler:^(__kindof UIAction *action) {
                 (void)action;
@@ -389,6 +391,7 @@ static NSString *const GalaxyPadLeftStickAction = @"galaxypad.qol.leftStick";
             (void)action;
             GalaxyPadGameOverlay *overlay = weakSelf;
             if (!overlay) return;
+            if (overlay.playOptionsChanged) overlay.playOptionsChanged(YES);
             [defaults removeObjectForKey:GalaxyPadAutoCollect];
             [defaults removeObjectForKey:GalaxyPadInstantDialogue];
             [defaults removeObjectForKey:GalaxyPadSkipCutscenes];

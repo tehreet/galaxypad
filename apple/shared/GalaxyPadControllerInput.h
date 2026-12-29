@@ -13,8 +13,25 @@ struct ControllerSnapshot {
   float moveX=0, moveY=0, rightX=0, rightY=0;
 };
 
+// R3 switches modes once per press. LB remains dedicated to ride tilt.
+// A distinct rear paddle can temporarily aim without changing the latched mode.
+struct OrbitRouter {
+  bool pointer=false, pressed=false;
+  bool route(ControllerSnapshot &pad, bool orbit, bool paddle, bool point) {
+    const bool edge=pad.recenter && !pressed;
+    pressed=pad.recenter;
+    if (!orbit) { pointer=false; return false; }
+    if (edge && !pad.leftShoulder) pointer=!pointer;
+    const bool camera=!pad.leftShoulder && !pointer && !paddle && !point;
+    if (camera) pad.rightX=pad.rightY=0;
+    pad.recenter=edge && pointer && !pad.leftShoulder;
+    return camera;
+  }
+};
+
 class ControllerInput {
 public:
+  void setMoveDeadZone(float value) { moveDeadZone_=std::clamp(value,0.f,0.5f); }
   void setMapping(ControllerMapping mapping) {
     mapping_=mapping.valid()?mapping:ControllerMapping{}; reset();
   }
@@ -22,7 +39,7 @@ public:
   void reset() { waitingForNeutral_=true; pointerVisible_=false; x_=y_=0.5f; }
   InputState update(const ControllerSnapshot& pad, float seconds) {
     InputState out;
-    float mx=axis(pad.moveX), my=axis(pad.moveY);
+    float mx=axis(pad.moveX,moveDeadZone_), my=axis(pad.moveY,moveDeadZone_);
     float rx=axis(pad.rightX), ry=axis(pad.rightY);
     bool anyButton=pad.a||pad.b||pad.x||pad.y||pad.leftShoulder||pad.rightShoulder||
       pad.leftTrigger||pad.rightTrigger||pad.menu||pad.options||pad.recenter||
@@ -65,10 +82,10 @@ public:
   }
 private:
   ControllerMapping mapping_;
-  static float axis(float value) {
+  float moveDeadZone_=0.15f;
+  static float axis(float value, float deadzone=0.15f) {
     if (!std::isfinite(value)) return 0;
     value=std::clamp(value,-1.f,1.f);
-    constexpr float deadzone=0.15f;
     return std::abs(value)<=deadzone?0:std::copysign((std::abs(value)-deadzone)/(1-deadzone),value);
   }
   bool waitingForNeutral_=true, pointerVisible_=false;

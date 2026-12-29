@@ -11,6 +11,13 @@
 @property(nonatomic, copy) void (^ownershipChanged)(void);
 @property(nonatomic, copy) BOOL (^inputAllowed)(void);
 @property(nonatomic, copy) BOOL (^pauseToggleAllowed)(void);
+@property(nonatomic) BOOL orbitEnabled;
+@property(nonatomic) BOOL apexPaddles;
+@property(nonatomic) BOOL pointWithLeftStick;
+@property(nonatomic, copy) void (^orbitChanged)(float x, float y, BOOL recenter);
+@property(nonatomic, copy) void (^pointChanged)(BOOL held);
+- (void)setMoveDeadZone:(float)value;
+- (NSUInteger)paddleCount;
 @property(nonatomic, copy) void (^aimChanged)(float x, float y, BOOL recenter);
 @property(nonatomic, readonly) GCController *motionController;
 // Read-only diagnostics; does not consume events or reset controller state.
