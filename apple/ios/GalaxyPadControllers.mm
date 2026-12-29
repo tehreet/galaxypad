@@ -306,7 +306,7 @@ BOOL GalaxyPadTouchPlayerHasController(NSArray<GCController *> *controllers) {
         std::abs(rx)>0.15f || std::abs(ry)>0.15f) return;
     _waitingForRelease=NO;
   }
-  const bool camera=_orbit.route(snapshot,self.orbitEnabled,paddle,point);
+  const bool camera=_orbit.route(snapshot,self.orbitEnabled,paddle,point,self.holdR3ToAim);
   auto state=_input.update(snapshot,seconds);
   const BOOL ready=state.connected;
   if (ready) {

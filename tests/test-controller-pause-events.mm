@@ -65,6 +65,14 @@ int main() { @autoreleasepool {
   [adapter reset]; [adapter publishWithSeconds:0];
   Check(cameraX==0 && centers==1,"reset suppresses held camera input");
   [gamepad.rightThumbstick.xAxis setValue:0]; [gamepad.rightThumbstickButton setValue:0];
+  adapter.holdR3ToAim=YES;
+  [adapter publishWithSeconds:0];
+  [gamepad.rightThumbstick.xAxis setValue:0.8];
+  [gamepad.rightThumbstickButton setValue:1]; [adapter publishWithSeconds:0.02];
+  Check(cameraX==0 && published.pointerVisible,"standard R3 aims without separate paddles");
+  [gamepad.rightThumbstickButton setValue:0]; [adapter publishWithSeconds:0.02];
+  Check(cameraX>0.5 && !published.pointerVisible && centers==1,"release resumes orbit without snapping camera");
+  [gamepad.rightThumbstick.xAxis setValue:0];
   adapter.orbitEnabled=NO; [adapter publishWithSeconds:0];
   GCControllerButtonInput *l3=c.extendedGamepad.leftThumbstickButton;
   Check(l3 != nil,"test profile has a left stick button");

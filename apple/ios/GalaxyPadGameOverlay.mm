@@ -334,6 +334,26 @@ static NSString *const GalaxyPadLeftStickAction = @"galaxypad.qol.leftStick";
     [self refreshMenuButton];
 }
 
+- (UIMenu *)leftStickMenu {
+    __weak GalaxyPadGameOverlay *weakSelf = self;
+    NSUserDefaults *defaults = NSUserDefaults.standardUserDefaults;
+    NSMutableArray *choices = [NSMutableArray array];
+    NSInteger selection = [defaults integerForKey:GalaxyPadLeftStickAction];
+    for (NSInteger i = 0; i <= (NSInteger)_starBitButtons.count + 1; ++i) {
+        NSString *title = i == 0 ? @"Off" : i == 3 ? @"Hold to Move Toward Pointer" : _starBitButtons[i - 1].accessibilityLabel;
+        UIAction *choice = [UIAction actionWithTitle:title image:nil identifier:nil
+            handler:^(__kindof UIAction *action) {
+                (void)action;
+                [defaults setInteger:i forKey:GalaxyPadLeftStickAction];
+                [weakSelf applyStarBitSettings];
+            }];
+        choice.state = selection == i ? UIMenuElementStateOn : UIMenuElementStateOff;
+        [choices addObject:choice];
+    }
+    return [UIMenu menuWithTitle:@"Left Stick Click (L3)" image:[UIImage systemImageNamed:@"gamecontroller"]
+        identifier:@"galaxypad.menu.qol.leftStick" options:UIMenuOptionsSingleSelection children:choices];
+}
+
 - (UIMenu *)qualityOfLifeMenu {
     __weak GalaxyPadGameOverlay *weakSelf = self;
     NSUserDefaults *defaults = NSUserDefaults.standardUserDefaults;
@@ -368,21 +388,7 @@ static NSString *const GalaxyPadLeftStickAction = @"galaxypad.qol.leftStick";
         toggle.state = [defaults boolForKey:key] ? UIMenuElementStateOn : UIMenuElementStateOff;
         [touch addObject:toggle];
     }
-    NSMutableArray *choices = [NSMutableArray array];
-    NSInteger selection = [defaults integerForKey:GalaxyPadLeftStickAction];
-    for (NSInteger i = 0; i <= (NSInteger)_starBitButtons.count + 1; ++i) {
-        NSString *title = i == 0 ? @"Off" : i == 3 ? @"Hold to Move Toward Pointer" : _starBitButtons[i - 1].accessibilityLabel;
-        UIAction *choice = [UIAction actionWithTitle:title image:nil identifier:nil
-            handler:^(__kindof UIAction *action) {
-                (void)action;
-                [defaults setInteger:i forKey:GalaxyPadLeftStickAction];
-                [weakSelf applyStarBitSettings];
-            }];
-        choice.state = selection == i ? UIMenuElementStateOn : UIMenuElementStateOff;
-        [choices addObject:choice];
-    }
-    [items addObject:[UIMenu menuWithTitle:@"Left Stick Click (L3)" image:[UIImage systemImageNamed:@"gamecontroller"]
-        identifier:@"galaxypad.menu.qol.leftStick" options:UIMenuOptionsSingleSelection children:choices]];
+    [items addObject:[self leftStickMenu]];
     [items addObject:[UIMenu menuWithTitle:@"Touch Shortcuts" image:[UIImage systemImageNamed:@"hand.tap"]
         identifier:@"galaxypad.menu.qol.touch" options:0 children:touch]];
     [items addObject:[UIAction actionWithTitle:@"Reset Quality of Life Settings"

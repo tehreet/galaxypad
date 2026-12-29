@@ -114,7 +114,10 @@ identify as a generic gamepad. GalaxyPad uses the extended gamepad inputs.
 If separate paddle inputs are available, turn on **Use Separate Paddles**.
 Paddle 1 temporarily aims during orbit, 2 spins, 3 jumps and 4 crouches.
 For mirrored paddles, a suggested controller-side layout is R3, L3, X and A.
-Mirrored R3 toggles aim with a click. It cannot act as an independent hold.
+If the Apex appears as Xbox Wireless Controller, open **Flydigi Apex 5**,
+enable **Orbit Camera** and **Hold R3 to Aim**, then hold R3 or a paddle
+mapped to R3 for the pointer. Release to orbit again. The physical click
+and its mirror always share the same action.
 The app does not change the controller's onboard profiles.
 
 - **Camera** enables orbit on supported views. Click R3 to aim the Star Pointer.

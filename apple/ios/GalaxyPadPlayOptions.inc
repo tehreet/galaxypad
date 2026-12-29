@@ -2,7 +2,7 @@
 // New engine only. Keep defaults in one place for the menu, startup and reset.
 - (NSDictionary<NSString *,NSNumber *> *)playDefaults {
   return @{@"orbit":@NO, @"speedX":@3, @"speedY":@3, @"invertX":@NO, @"invertY":@NO,
-           @"cameraZone":@15, @"moveZone":@15, @"apex":@NO, @"odyssey":@NO, @"dive":@NO};
+           @"cameraZone":@15, @"moveZone":@15, @"apex":@NO, @"holdAim":@NO, @"odyssey":@NO, @"dive":@NO};
 }
 
 - (void)applyPlayOptions {
@@ -12,6 +12,7 @@
     return [([defaults objectForKey:[@"galaxypad.play." stringByAppendingString:key]] ?: fallback[key]) intValue];
   };
   _controllers.orbitEnabled = value(@"orbit");
+  _controllers.holdR3ToAim = value(@"holdAim");
   _controllers.apexPaddles = value(@"apex");
   _controllers.pointWithLeftStick = [defaults integerForKey:@"galaxypad.qol.leftStick"] == 3;
   [_controllers setMoveDeadZone:value(@"moveZone") / 100.f];
@@ -54,7 +55,7 @@
   };
   UIMenu *camera = [UIMenu menuWithTitle:@"Camera" image:[UIImage systemImageNamed:@"camera.rotate"]
     identifier:nil options:0 children:@[
-      toggle(@"orbit",@"Orbit Camera",@"Click R3 for pointer aim. Click again to recenter and orbit."),
+      toggle(@"orbit",@"Orbit Camera",read(@"holdAim").boolValue ? @"Hold R3 to aim. Release to orbit." : @"Click R3 for pointer aim. Click again to recenter and orbit."),
       select(@"speedX",@"Horizontal Speed",NO),select(@"speedY",@"Vertical Speed",NO),
       toggle(@"invertX",@"Invert Horizontal",nil),toggle(@"invertY",@"Invert Vertical",nil),
       select(@"cameraZone",@"Camera Dead Zone",YES)]];
@@ -67,18 +68,21 @@
   UIDeferredMenuElement *device = [UIDeferredMenuElement elementWithUncachedProvider:^(void (^completion)(NSArray<UIMenuElement *> *)) {
     GalaxyPadNewEngineHost *host = weakSelf;
     if (!host) { completion(@[]); return; }
-    GCController *controller = host->_controllers.motionController;
     NSUInteger count = [host->_controllers paddleCount];
-    UIAction *status = [UIAction actionWithTitle:controller.vendorName ?: @"No controller connected"
-        image:nil identifier:nil handler:^(UIAction * __unused sender) {}];
-    status.attributes = UIMenuElementAttributesDisabled;
-    status.subtitle = count ? [NSString stringWithFormat:@"%lu separate paddle inputs",(unsigned long)count]
-                            : @"For mirrored paddles, map them to R3, L3, X or A on the controller.";
-    UIAction *paddles = toggle(@"apex",@"Use Separate Paddles",@"1 Aim · 2 Spin · 3 Jump · 4 Crouch");
-    if (!count) paddles.attributes = UIMenuElementAttributesDisabled;
-    completion(@[status,paddles]);
+    if (!count) { completion(@[]); return; }
+    completion(@[toggle(@"apex",@"Use Separate Paddles",@"1 Aim · 2 Spin · 3 Jump · 4 Crouch")]);
   }];
+  UIAction *mapping = [UIAction actionWithTitle:@"Controller Button Mapping…"
+      image:[UIImage systemImageNamed:@"gamecontroller"] identifier:nil handler:^(UIAction * __unused sender) {
+    GalaxyPadNewEngineHost *host = weakSelf;
+    if (host) [host gameOverlayRequestsControllerMapping:host->_overlay];
+  }];
+  mapping.subtitle = @"Mirrored paddles share the button’s action";
   UIMenu *apex = [UIMenu menuWithTitle:@"Flydigi Apex 5" image:[UIImage systemImageNamed:@"gamecontroller"]
-      identifier:nil options:0 children:@[device]];
+      identifier:nil options:0 children:@[
+        toggle(@"orbit",@"Orbit Camera",@"Use the right stick to rotate the camera"),
+        toggle(@"holdAim",@"Hold R3 to Aim",@"With orbit on, hold R3 or a paddle mapped to R3. Release to orbit."),
+        [_overlay leftStickMenu], mapping, device]];
+  apex.subtitle = _controllers.motionController.vendorName ?: @"Configure controller shortcuts";
   return @[camera,movement,apex,[self levelSelectMenu]];
 }

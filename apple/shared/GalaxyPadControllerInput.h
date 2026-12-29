@@ -17,11 +17,12 @@ struct ControllerSnapshot {
 // A distinct rear paddle can temporarily aim without changing the latched mode.
 struct OrbitRouter {
   bool pointer=false, pressed=false;
-  bool route(ControllerSnapshot &pad, bool orbit, bool paddle, bool point) {
+  bool route(ControllerSnapshot &pad, bool orbit, bool paddle, bool point, bool holdToAim=false) {
     const bool edge=pad.recenter && !pressed;
     pressed=pad.recenter;
     if (!orbit) { pointer=false; return false; }
-    if (edge && !pad.leftShoulder) pointer=!pointer;
+    if (holdToAim) pointer=pressed;
+    else if (edge && !pad.leftShoulder) pointer=!pointer;
     const bool camera=!pad.leftShoulder && !pointer && !paddle && !point;
     if (camera) pad.rightX=pad.rightY=0;
     pad.recenter=edge && pointer && !pad.leftShoulder;

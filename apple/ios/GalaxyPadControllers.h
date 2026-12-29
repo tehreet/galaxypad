@@ -13,6 +13,7 @@
 @property(nonatomic, copy) BOOL (^pauseToggleAllowed)(void);
 @property(nonatomic) BOOL orbitEnabled;
 @property(nonatomic) BOOL apexPaddles;
+@property(nonatomic) BOOL holdR3ToAim;
 @property(nonatomic) BOOL pointWithLeftStick;
 @property(nonatomic, copy) void (^orbitChanged)(float x, float y, BOOL recenter);
 @property(nonatomic, copy) void (^pointChanged)(BOOL held);

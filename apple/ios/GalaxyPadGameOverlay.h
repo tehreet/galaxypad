@@ -50,6 +50,7 @@
 @property(nonatomic, copy) NSArray<UIMenuElement *> *(^playMenus)(void);
 @property(nonatomic, copy) void (^playOptionsChanged)(BOOL reset);
 - (void)applyStarBitSettings;
+- (UIMenu *)leftStickMenu;
 - (void)pressLeftStickShortcut;
 - (void)setTouchControlsHidden:(BOOL)hidden animated:(BOOL)animated;
 - (void)refreshControllerVisibility;
