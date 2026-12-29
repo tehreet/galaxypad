@@ -26,7 +26,7 @@ BOOL GalaxyPadTouchPlayerHasController(NSArray<GCController *> *controllers) {
   NSTimer *_timer;
   CFTimeInterval _lastTick, _lastReconcile;
   uint32_t _lastRawButtons;
-  BOOL _menuPressed, _optionsPressed, _guestPlusHeld;
+  BOOL _leftStickPressed, _menuPressed, _optionsPressed, _guestPlusHeld;
   BOOL _reportedReadiness, _lastReady;
   CFTimeInterval _guestPlusUntil;
 }
@@ -81,6 +81,7 @@ BOOL GalaxyPadTouchPlayerHasController(NSArray<GCController *> *controllers) {
 - (void)dealloc {
   [_timer invalidate];
   _ownerPad.valueChangedHandler=nil;
+  _ownerPad.leftThumbstickButton.pressedChangedHandler=nil;
   _ownerPad.buttonMenu.pressedChangedHandler=nil;
   _ownerPad.buttonOptions.pressedChangedHandler=nil;
   _owner.playerIndex=GCControllerPlayerIndexUnset;
@@ -131,12 +132,14 @@ BOOL GalaxyPadTouchPlayerHasController(NSArray<GCController *> *controllers) {
   // handlers on the periodic poll: their queued Menu/View edges remain valid.
   const BOOL handlersIntact = nextPad && nextPad.valueChangedHandler &&
       nextPad.buttonMenu.pressedChangedHandler &&
+      (!nextPad.leftThumbstickButton || nextPad.leftThumbstickButton.pressedChangedHandler) &&
       (!nextPad.buttonOptions || nextPad.buttonOptions.pressedChangedHandler);
   if (!force && sameOwner && nextPad == _ownerPad && (!next || handlersIntact)) return;
   if (sameOwner)
     GalaxyPadLog(@"controller recovery: profile_changed=%d handlers_intact=%d",
       nextPad != _ownerPad, handlersIntact);
   _ownerPad.valueChangedHandler=nil;
+  _ownerPad.leftThumbstickButton.pressedChangedHandler=nil;
   _ownerPad.buttonMenu.pressedChangedHandler=nil;
   _ownerPad.buttonOptions.pressedChangedHandler=nil;
   _owner.playerIndex=GCControllerPlayerIndexUnset;
@@ -145,6 +148,7 @@ BOOL GalaxyPadTouchPlayerHasController(NSArray<GCController *> *controllers) {
   ++_ownerGeneration;
   // A newly owned controller may already be held: require its release first.
   // A neutral initial snapshot arms the very first press without a prior event.
+  _leftStickPressed=nextPad.leftThumbstickButton.isPressed;
   _menuPressed=_owner.extendedGamepad.buttonMenu.isPressed;
   _optionsPressed=_owner.extendedGamepad.buttonOptions.isPressed;
   GalaxyPadLog(@"controller ownership: connected=%d extended_controllers=%lu right_stick=pointer speed=1.2x right_stick_click=recenter RB=A RT=B LB=tilt Menu=game_Plus View=app_pause",
@@ -159,7 +163,7 @@ BOOL GalaxyPadTouchPlayerHasController(NSArray<GCController *> *controllers) {
   __weak GalaxyPadControllers *weakSelf=self;
   __weak GCController *weakOwner=_owner;
   const uint64_t ownerGeneration=_ownerGeneration;
-  GCControllerButtonValueChangedHandler pauseChanged=^(GCControllerButtonInput *button, float value, BOOL pressed) {
+  GCControllerButtonValueChangedHandler buttonChanged=^(GCControllerButtonInput *button, float value, BOOL pressed) {
     (void)value;
     GalaxyPadControllers *host=weakSelf;
     GCController *controller=weakOwner;
@@ -172,6 +176,13 @@ BOOL GalaxyPadTouchPlayerHasController(NSArray<GCController *> *controllers) {
     // Use the event's pressed argument. The live isPressed snapshot may already
     // be released when a quick tap's queued main-thread callback executes.
     GCExtendedGamepad *pad=host->_ownerPad;
+    if (button==pad.leftThumbstickButton) {
+      const BOOL wasPressed=host->_leftStickPressed;
+      host->_leftStickPressed=pressed;
+      if (pressed && !wasPressed && host.leftStickClicked && host.inputAllowed && host.inputAllowed())
+        host.leftStickClicked();
+      return;
+    }
     if (button==pad.buttonMenu) {
       const BOOL wasPressed=host->_menuPressed;
       host->_menuPressed=pressed;
@@ -194,8 +205,9 @@ BOOL GalaxyPadTouchPlayerHasController(NSArray<GCController *> *controllers) {
     [host reset];
     host.pauseRequested();
   };
-  _owner.extendedGamepad.buttonMenu.pressedChangedHandler=pauseChanged;
-  _owner.extendedGamepad.buttonOptions.pressedChangedHandler=pauseChanged;
+  _owner.extendedGamepad.leftThumbstickButton.pressedChangedHandler=buttonChanged;
+  _owner.extendedGamepad.buttonMenu.pressedChangedHandler=buttonChanged;
+  _owner.extendedGamepad.buttonOptions.pressedChangedHandler=buttonChanged;
   _owner.extendedGamepad.valueChangedHandler=^(GCExtendedGamepad *pad, GCControllerElement *element) {
     (void)pad; (void)element;
     GalaxyPadControllers *host=weakSelf;

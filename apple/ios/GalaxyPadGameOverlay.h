@@ -47,6 +47,7 @@
 @property(nonatomic, copy) void (^starBitEnabled)(int action, BOOL enabled);
 @property(nonatomic, copy) void (^starBitPressed)(int action);
 - (void)applyStarBitSettings;
+- (void)pressLeftStickShortcut;
 - (void)setTouchControlsHidden:(BOOL)hidden animated:(BOOL)animated;
 - (void)refreshControllerVisibility;
 - (void)presentNativePause;

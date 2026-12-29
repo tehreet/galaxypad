@@ -274,6 +274,16 @@ static CGFloat GalaxyPadDefaultSizeScaleForControl(UIView *view, NSString *ident
 
 #pragma mark - Three-dot menu
 
+static NSString *const GalaxyPadLeftStickAction = @"galaxypad.qol.leftStick";
+
+- (void)pressLeftStickShortcut {
+    if (!_hostedByNewEngine || !_gameplayAvailable || self.blocksGameplay || !self.starBitPressed) return;
+    // Zero means unassigned. Store each bridge action index plus one.
+    NSInteger selection = [NSUserDefaults.standardUserDefaults integerForKey:GalaxyPadLeftStickAction];
+    if (selection > 0 && selection <= (NSInteger)_starBitButtons.count)
+        self.starBitPressed((int)selection - 1);
+}
+
 // Use the same identifiers for persistence and accessibility.
 - (void)buildStarBitButtons {
     NSMutableArray *buttons = [NSMutableArray array];
@@ -306,8 +316,11 @@ static CGFloat GalaxyPadDefaultSizeScaleForControl(UIView *view, NSString *ident
 
 - (void)applyStarBitSettings {
     if (_hostedByNewEngine && self.starBitEnabled) {
+        NSUserDefaults *defaults = NSUserDefaults.standardUserDefaults;
+        NSInteger selection = [defaults integerForKey:GalaxyPadLeftStickAction];
         for (UIButton *button in _starBitButtons)
-            self.starBitEnabled((int)button.tag, [NSUserDefaults.standardUserDefaults boolForKey:button.accessibilityIdentifier]);
+            self.starBitEnabled((int)button.tag, selection == button.tag + 1 ||
+                                [defaults boolForKey:button.accessibilityIdentifier]);
     }
     [self setNeedsLayout];
     [self refreshMenuButton];
@@ -329,12 +342,28 @@ static CGFloat GalaxyPadDefaultSizeScaleForControl(UIView *view, NSString *ident
         toggle.state = [defaults boolForKey:key] ? UIMenuElementStateOn : UIMenuElementStateOff;
         [items addObject:toggle];
     }
+    NSMutableArray *choices = [NSMutableArray array];
+    NSInteger selection = [defaults integerForKey:GalaxyPadLeftStickAction];
+    for (NSInteger i = 0; i <= (NSInteger)_starBitButtons.count; ++i) {
+        NSString *title = i == 0 ? @"Off" : _starBitButtons[i - 1].accessibilityLabel;
+        UIAction *choice = [UIAction actionWithTitle:title image:nil identifier:nil
+            handler:^(__kindof UIAction *action) {
+                (void)action;
+                [defaults setInteger:i forKey:GalaxyPadLeftStickAction];
+                [weakSelf applyStarBitSettings];
+            }];
+        choice.state = selection == i ? UIMenuElementStateOn : UIMenuElementStateOff;
+        [choices addObject:choice];
+    }
+    [items addObject:[UIMenu menuWithTitle:@"Left Stick Click (L3)" image:[UIImage systemImageNamed:@"gamecontroller"]
+        identifier:@"galaxypad.menu.qol.leftStick" options:UIMenuOptionsSingleSelection children:choices]];
     [items addObject:[UIAction actionWithTitle:@"Reset Star Bit Shortcuts"
         image:[UIImage systemImageNamed:@"arrow.counterclockwise"] identifier:nil
         handler:^(__kindof UIAction *action) {
             (void)action;
             GalaxyPadGameOverlay *overlay = weakSelf;
             if (!overlay) return;
+            [defaults removeObjectForKey:GalaxyPadLeftStickAction];
             for (UIButton *button in overlay->_starBitButtons)
                 [defaults removeObjectForKey:button.accessibilityIdentifier];
             [overlay applyStarBitSettings];

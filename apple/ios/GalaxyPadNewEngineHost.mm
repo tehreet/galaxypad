@@ -148,6 +148,7 @@ static NSString *const GalaxyPadNewEngineRenderScaleKey = @"GalaxyPadNewEngineRe
       !host->_controlsWindow.rootViewController.presentedViewController &&
       (!host->_blocked || host->_overlay.nativePauseVisible);
   };
+  _controllers.leftStickClicked = ^{ [weakOverlay pressLeftStickShortcut]; };
   _controllers.pauseRequested = ^{ [weakOverlay toggleNativePause]; };
   _controllers.inputChanged = ^(galaxypad::InputState input) {
     GalaxyPadNewEngineHost *host = weakSelf;

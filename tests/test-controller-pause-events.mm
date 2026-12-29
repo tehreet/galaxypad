@@ -39,7 +39,8 @@ int main() { @autoreleasepool {
   listed=@[c];
   GalaxyPadControllers *adapter=[GalaxyPadControllers new];
   __block bool paused=false,modal=false;
-  __block unsigned toggles=0;
+  __block unsigned toggles=0, leftClicks=0;
+  adapter.leftStickClicked=^{ ++leftClicks; };
   __block galaxypad::InputState published;
   __weak GalaxyPadControllers* weakAdapter=adapter;
   adapter.pauseToggleAllowed=^BOOL { return !modal; };
@@ -47,6 +48,15 @@ int main() { @autoreleasepool {
   adapter.pauseRequested=^{++toggles; paused=!paused; [weakAdapter reset];};
   adapter.inputChanged=^(galaxypad::InputState v){published=v;};
   [adapter reconcile]; [adapter publishWithSeconds:0];
+  GCControllerButtonInput *l3=c.extendedGamepad.leftThumbstickButton;
+  Check(l3 != nil,"test profile has a left stick button");
+  Event(c,l3,YES); Event(c,l3,YES); [adapter reset]; Event(c,l3,YES);
+  Check(leftClicks==1,"L3 fires once per press across reset");
+  Event(c,l3,NO);
+  modal=true; Event(c,l3,YES); modal=false; Event(c,l3,YES);
+  Check(leftClicks==1,"held L3 does not fire on modal dismissal");
+  Event(c,l3,NO); Event(c,l3,YES); Event(c,l3,NO);
+  Check(leftClicks==2 && toggles==0,"fresh L3 fires independently of pause");
   Event(c,c.extendedGamepad.buttonMenu,YES);
   Event(c,c.extendedGamepad.buttonMenu,NO);
   Check(toggles==0 && !paused && (published.buttons & galaxypad::Plus),
