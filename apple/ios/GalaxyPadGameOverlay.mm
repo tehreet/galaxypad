@@ -275,6 +275,8 @@ static CGFloat GalaxyPadDefaultSizeScaleForControl(UIView *view, NSString *ident
 #pragma mark - Three-dot menu
 
 static NSString *const GalaxyPadAutoCollect = @"galaxypad.qol.autoCollect";
+static NSString *const GalaxyPadSkipCutscenes = @"galaxypad.qol.skipCutscenes";
+static NSString *const GalaxyPadPersistentLives = @"galaxypad.qol.persistentLives";
 static NSString *const GalaxyPadInstantDialogue = @"galaxypad.qol.instantDialogue";
 static NSString *const GalaxyPadLeftStickAction = @"galaxypad.qol.leftStick";
 
@@ -320,7 +322,8 @@ static NSString *const GalaxyPadLeftStickAction = @"galaxypad.qol.leftStick";
     if (_hostedByNewEngine && self.starBitEnabled) {
         NSUserDefaults *defaults = NSUserDefaults.standardUserDefaults;
         if (self.gameplayOptions)
-            self.gameplayOptions([defaults boolForKey:GalaxyPadAutoCollect], [defaults boolForKey:GalaxyPadInstantDialogue]);
+            self.gameplayOptions([defaults boolForKey:GalaxyPadAutoCollect], [defaults boolForKey:GalaxyPadInstantDialogue],
+                                 [defaults boolForKey:GalaxyPadSkipCutscenes], [defaults boolForKey:GalaxyPadPersistentLives]);
         NSInteger selection = [defaults integerForKey:GalaxyPadLeftStickAction];
         for (UIButton *button in _starBitButtons)
             self.starBitEnabled((int)button.tag, selection == button.tag + 1 ||
@@ -334,19 +337,22 @@ static NSString *const GalaxyPadLeftStickAction = @"galaxypad.qol.leftStick";
     __weak GalaxyPadGameOverlay *weakSelf = self;
     NSUserDefaults *defaults = NSUserDefaults.standardUserDefaults;
     NSMutableArray *items = [NSMutableArray array];
-    for (NSString *key in @[GalaxyPadAutoCollect, GalaxyPadInstantDialogue]) {
-        BOOL collect = [key isEqualToString:GalaxyPadAutoCollect];
-        UIAction *option = [UIAction actionWithTitle:collect ? @"Auto-Collect Star Bits" : @"Instant Dialogue"
-            image:[UIImage systemImageNamed:collect ? @"sparkles" : @"text.bubble"] identifier:key
+    void (^addOption)(NSString *, NSString *, NSString *, NSString *) =
+        ^(NSString *key, NSString *title, NSString *icon, NSString *subtitle) {
+        UIAction *option = [UIAction actionWithTitle:title image:[UIImage systemImageNamed:icon] identifier:key
             handler:^(__kindof UIAction *action) {
                 (void)action;
                 [defaults setBool:![defaults boolForKey:key] forKey:key];
                 [weakSelf applyStarBitSettings];
             }];
-        option.subtitle = collect ? @"Pick up visible Star Bits automatically" : @"Reveal each page without advancing it";
+        option.subtitle = subtitle;
         option.state = [defaults boolForKey:key] ? UIMenuElementStateOn : UIMenuElementStateOff;
         [items addObject:option];
-    }
+    };
+    addOption(GalaxyPadAutoCollect, @"Auto-Collect Star Bits", @"sparkles", @"Pick up visible Star Bits automatically");
+    addOption(GalaxyPadInstantDialogue, @"Instant Dialogue", @"text.bubble", @"Reveal each page without advancing it");
+    addOption(GalaxyPadSkipCutscenes, @"Skip Cutscenes", @"forward.fill", @"Hold A for 1.5 seconds to skip or fast-forward");
+    addOption(GalaxyPadPersistentLives, @"Persistent Lives", @"heart.fill", @"Restore lives from the last save when loading a file");
     NSMutableArray *touch = [NSMutableArray array];
     for (UIButton *button in _starBitButtons) {
         NSString *key = button.accessibilityIdentifier;
@@ -385,6 +391,8 @@ static NSString *const GalaxyPadLeftStickAction = @"galaxypad.qol.leftStick";
             if (!overlay) return;
             [defaults removeObjectForKey:GalaxyPadAutoCollect];
             [defaults removeObjectForKey:GalaxyPadInstantDialogue];
+            [defaults removeObjectForKey:GalaxyPadSkipCutscenes];
+            [defaults removeObjectForKey:GalaxyPadPersistentLives];
             [defaults removeObjectForKey:GalaxyPadLeftStickAction];
             for (UIButton *button in overlay->_starBitButtons)
                 [defaults removeObjectForKey:button.accessibilityIdentifier];

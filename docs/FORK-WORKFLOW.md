@@ -93,6 +93,8 @@ During gameplay, open **⋯ → Quality of Life**. All options start off.
 
 - **Auto-Collect Star Bits** picks up visible, eligible Star Bits while normal pointer collection is allowed. No button assignment is required.
 - **Instant Dialogue** reveals new dialogue pages immediately while keeping scripted waits and manual advancement.
+- **Skip Cutscenes** lets you hold A for 90 game frames (about 1.5 seconds) during a movie or galaxy entry. Keep holding to fast-forward supported scripted demos. Release to stop. Conversations, choices and save prompts require normal input. The scene update approach follows [MacioGalaxy](https://github.com/classicrob/MacioGalaxy/blob/60662da6f5d0e95467637eee4ebab3282eeaf863/src/Game/System/CutsceneSkip.cpp).
+- **Persistent Lives** restores 1–99 lives from the selected file on load. Save normally before quitting. New files, game over and invalid counts start at four. Turning this off restores the original behavior on next load.
 - Open **Touch Shortcuts** for the two on-screen buttons below.
 
 - **Collect Visible Star Bits** adds a touch button that gathers visible Star Bits once per tap.
