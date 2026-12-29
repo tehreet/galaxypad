@@ -9,7 +9,7 @@
   NSUserDefaults *defaults = NSUserDefaults.standardUserDefaults;
   NSDictionary *fallback = [self playDefaults];
   int (^value)(NSString *) = ^int(NSString *key) {
-    return [( [defaults objectForKey:[@"galaxypad.play." stringByAppendingString:key]] ?: fallback[key]) intValue];
+    return [([defaults objectForKey:[@"galaxypad.play." stringByAppendingString:key]] ?: fallback[key]) intValue];
   };
   _controllers.orbitEnabled = value(@"orbit");
   _controllers.apexPaddles = value(@"apex");
@@ -35,7 +35,7 @@
     [host->_overlay refreshMenuButton];
   };
   UIAction *(^toggle)(NSString *, NSString *, NSString *) = ^UIAction *(NSString *key, NSString *name, NSString *hint) {
-    UIAction *action = [UIAction actionWithTitle:name image:nil identifier:nil handler:^(UIAction *sender) {
+    UIAction *action = [UIAction actionWithTitle:name image:nil identifier:nil handler:^(UIAction * __unused sender) {
       save(key, @(!read(key).boolValue));
     }];
     action.subtitle = hint;
@@ -46,7 +46,7 @@
     NSMutableArray *actions = [NSMutableArray array];
     for (NSNumber *v in (percent ? @[@0,@5,@10,@15,@20,@25,@30] : @[@1,@2,@3,@4,@5])) {
       NSString *title = percent ? [NSString stringWithFormat:@"%@%%",v] : v.stringValue;
-      UIAction *action = [UIAction actionWithTitle:title image:nil identifier:nil handler:^(UIAction *sender) { save(key,v); }];
+      UIAction *action = [UIAction actionWithTitle:title image:nil identifier:nil handler:^(UIAction * __unused sender) { save(key,v); }];
       action.state = [v isEqual:read(key)] ? UIMenuElementStateOn : UIMenuElementStateOff;
       [actions addObject:action];
     }
@@ -70,7 +70,7 @@
     GCController *controller = host->_controllers.motionController;
     NSUInteger count = [host->_controllers paddleCount];
     UIAction *status = [UIAction actionWithTitle:controller.vendorName ?: @"No controller connected"
-        image:nil identifier:nil handler:^(UIAction *sender) {}];
+        image:nil identifier:nil handler:^(UIAction * __unused sender) {}];
     status.attributes = UIMenuElementAttributesDisabled;
     status.subtitle = count ? [NSString stringWithFormat:@"%lu separate paddle inputs",(unsigned long)count]
                             : @"For mirrored paddles, map them to R3, L3, X or A on the controller.";

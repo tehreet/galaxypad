@@ -163,8 +163,8 @@ BOOL GalaxyPadTouchPlayerHasController(NSArray<GCController *> *controllers) {
   _leftStickPressed=nextPad.leftThumbstickButton.isPressed;
   _menuPressed=_owner.extendedGamepad.buttonMenu.isPressed;
   _optionsPressed=_owner.extendedGamepad.buttonOptions.isPressed;
-  GalaxyPadLog(@"controller ownership: connected=%d extended_controllers=%lu right_stick=pointer speed=1.2x right_stick_click=recenter RB=A RT=B LB=tilt Menu=game_Plus View=app_pause",
-    _owner != nil, (unsigned long)instances.size());
+  GalaxyPadLog(@"controller ownership: connected=%d extended_controllers=%lu orbit=%d RB=A RT=B LB=tilt Menu=game_Plus View=app_pause",
+    _owner != nil, (unsigned long)instances.size(), self.orbitEnabled);
   // Before ownershipChanged, so touch-control visibility reads the new owner.
   _owner.playerIndex=GCControllerPlayerIndex1;
   [self reset];
@@ -300,11 +300,15 @@ BOOL GalaxyPadTouchPlayerHasController(NSArray<GCController *> *controllers) {
   const BOOL point=self.pointWithLeftStick && pad.leftThumbstickButton.isPressed;
   const float rx=snapshot.rightX, ry=snapshot.rightY;
   const BOOL r3Edge=snapshot.recenter && !_orbit.pressed;
-  if (_waitingForRelease && !snapshot.recenter && !point && !paddle && !spin && !jump && !crouch)
+  // Preserve the neutral gate before routing can hide a held stick or R3.
+  if (_waitingForRelease) {
+    if (snapshot.recenter || point || paddle || spin || jump || crouch ||
+        std::abs(rx)>0.15f || std::abs(ry)>0.15f) return;
     _waitingForRelease=NO;
-  const bool camera=!_waitingForRelease && _orbit.route(snapshot,self.orbitEnabled,paddle,point);
+  }
+  const bool camera=_orbit.route(snapshot,self.orbitEnabled,paddle,point);
   auto state=_input.update(snapshot,seconds);
-  const BOOL ready=state.connected && !_waitingForRelease;
+  const BOOL ready=state.connected;
   if (ready) {
     if (spin) state.buttons|=galaxypad::Spin;
     if (jump) state.buttons|=galaxypad::A;

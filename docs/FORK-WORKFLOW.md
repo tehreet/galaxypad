@@ -105,3 +105,28 @@ During gameplay, open **⋯ → Quality of Life**. All options start off.
 The buttons appear beside **⋯** when touch controls are visible. If connecting
 a controller hides them, use **⋯ → Show Touch Controls**. Confirm settings
 survive relaunch and that holding L3 while closing a menu does not fire an action.
+
+## Controller, movement and level select
+
+In **⋯ → Quality of Life**, open **Flydigi Apex 5** to see the active gamepad
+name reported by iPadOS. Use the controller's native iOS mode. A controller may
+identify as a generic gamepad. GalaxyPad uses the extended gamepad inputs.
+If separate paddle inputs are available, turn on **Use Separate Paddles**.
+Paddle 1 temporarily aims during orbit, 2 spins, 3 jumps and 4 crouches.
+For mirrored paddles, a suggested controller-side layout is R3, L3, X and A.
+Mirrored R3 toggles aim with a click. It cannot act as an independent hold.
+The app does not change the controller's onboard profiles.
+
+- **Camera** enables orbit on supported views. Click R3 to aim the Star Pointer.
+  Click again to recenter and orbit. Hold LB for tilt. Scripted cameras retain control.
+  Set each axis speed and inversion independently. The camera and movement
+  sticks have separate dead zones, initially 15%.
+- **Movement** enables Odyssey-style physics. **Jump to Dive** adds a dive
+  when pressing Jump during a ground pound before landing. Cap actions remain
+  outside this build. To steer with the pointer choose **Left Stick Click (L3) →
+  Hold to Move Toward Pointer** and hold L3 while aiming. Left-stick movement wins.
+- **Level Select & Progress** groups missions by dome. Stars belong to the
+  loaded file. Best times and clear counts span all files. After the first
+  Grand Star, enter a mission from normal gameplay when pausing is allowed.
+  Confirming a jump leaves the current level. Collecting stars in locked
+  galaxies can change progression in your normal save.
